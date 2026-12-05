@@ -86,6 +86,34 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "hono",
+                "importNames": ["Hono"],
+                "message": "Use createRouter() from core/http.ts instead of Hono directly."
+              },
+              {
+                "name": "@hono/zod-openapi",
+                "importNames": ["OpenAPIHono"],
+                "message": "Use createRouter() from core/http.ts instead of OpenAPIHono directly."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["wolves-web", "wolves-web/*", "@brojs/*"],
+                "message": "apps/api must not import from apps/web or @brojs."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/api/src/core/http.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
             "patterns": [
               {
                 "group": ["wolves-web", "wolves-web/*", "@brojs/*"],

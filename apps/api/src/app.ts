@@ -4,7 +4,10 @@ import { onError, type ApiEnv } from './http.js';
 
 export function createApp() {
   const app = new Hono<ApiEnv>({ strict: false });
-  const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:8099/wolves-web').replace(/\/$/, '');
+  const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:8099/wolves-web').replace(
+    /\/$/,
+    '',
+  );
   const origin = new URL(frontendUrl).origin;
 
   app.use(
@@ -17,11 +20,15 @@ export function createApp() {
 
   app.use(async (context, next) => {
     const requestOrigin = context.req.header('Origin');
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(context.req.method) && requestOrigin && requestOrigin !== origin) {
+    if (
+      !['GET', 'HEAD', 'OPTIONS'].includes(context.req.method) &&
+      requestOrigin &&
+      requestOrigin !== origin
+    ) {
       return context.json({ error: 'Origin not allowed' }, 403);
     }
     context.header('Cache-Control', 'no-store');
-    await next();
+    return await next();
   });
 
   app.get('/health', (context) => context.json({ ok: true }));

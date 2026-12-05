@@ -29,20 +29,21 @@ package.json          # npm workspaces и корневые скрипты (вк�
 Приложения используют npm workspaces и общий корневой `package-lock.json`.
 Перед локальным запуском `apps/web` скрипт `prestart` создаёт ссылки на
 `@brojs/fire.app` и `@brojs/templates` в `apps/web/node_modules`, где их ищет BroJS.
-Корневой `overrides` для `react-i18next` нужен для совместимости BroJS с TypeScript 7.
+Общие настройки линтинга, форматирования, TypeScript и Vitest лежат в корне репозитория.
 
 ## Проверки и сборка
 
 ```bash
-npm run check                       # форматирование, lint, типы фронта и API
-npm test                            # тесты фронта
+npm run check                       # форматирование, lint и типы фронта и API
+npm run format                      # автоформатирование фронта и API
+npm test                            # тесты фронта и API
 npm run build:prod                  # production BroJS-бандл в корневой dist/
-npm run build --workspace apps/api  # сборка API в apps/api/dist/
+npm run build:api                   # сборка API в apps/api/dist/
 npm run start --workspace apps/api  # запуск собранного API
 ```
 
-Команды конкретного приложения можно запускать через `--workspace`, например:
-`npm run format --workspace apps/web`.
+Команды конкретного приложения можно запускать через `--workspace` (или `--project` для Vitest), например:
+`npm test -- --project web`.
 
 ## Деплой
 

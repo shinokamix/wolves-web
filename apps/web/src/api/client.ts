@@ -12,7 +12,8 @@ export function apiFetch(path: string, options: RequestInit = {}) {
   return fetch(apiUrl(path), { credentials: 'include', ...options });
 }
 
-export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export function request<T = unknown>(path: string, options?: RequestInit): Promise<T>;
+export async function request(path: string, options: RequestInit = {}) {
   const response = await apiFetch(path, options);
   if (!response.ok) {
     const text = await response.text();
@@ -25,7 +26,10 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     }
     throw new Error(message);
   }
-  return response.status === 204 ? (undefined as T) : response.json();
+  if (response.status === 204) {
+    return undefined;
+  }
+  return response.json();
 }
 
 export function jsonRequest<T>(path: string, body: unknown, method = 'POST') {

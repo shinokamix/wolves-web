@@ -1,11 +1,16 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2020", "lib": ["dom", "dom.iterable", "esnext"],
-    "module": "esnext", "moduleResolution": "bundler", "jsx": "react",
-    "rootDir": "./src", "noEmit": true, "esModuleInterop": true,
-    "skipLibCheck": true, "strict": true, "resolveJsonModule": true,
-    "types": ["webpack-env", "node"], "paths": { "@/*": ["./src/*"] }
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react",
+    "rootDir": "src",
+    "noEmit": true,
+    "types": ["webpack-env"],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["src"],
-  "exclude": ["node_modules", "src/**/*.test.ts", "src/**/*.test.tsx"]
+  "include": ["src"]
 }

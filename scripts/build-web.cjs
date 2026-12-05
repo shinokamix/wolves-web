@@ -9,10 +9,14 @@ const buildDir = resolve(root, workspace, 'dist');
 const command = process.argv[2];
 
 rmSync(deployDir, { recursive: true, force: true });
-const build = spawnSync(process.execPath, [process.env.npm_execpath, 'run', command, '--workspace', workspace], {
-  cwd: root,
-  stdio: 'inherit',
-});
+const build = spawnSync(
+  process.execPath,
+  [process.env.npm_execpath, 'run', command, '--workspace', workspace],
+  {
+    cwd: root,
+    stdio: 'inherit',
+  },
+);
 if (build.error) throw build.error;
 if (build.status !== 0) process.exit(build.status ?? 1);
 

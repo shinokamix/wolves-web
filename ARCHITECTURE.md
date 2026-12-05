@@ -2,7 +2,7 @@
 
 ## Monorepo Boundary
 
-- `apps/web` and `apps/api` communicate only over HTTP under `/api/<module>` (`GET /health` is the healthcheck). Do not add `packages/*` workspace packages.
+- `apps/web` and `apps/api` communicate only over HTTP under `/api/<module>` (`GET /health` is the healthcheck). Do not add `packages/*` workspace packages; keep types in sync via `npm run api:types` (OpenAPI → `apps/web/src/shared/api/schema.d.ts`).
 - BroJS feature toggles control UI visibility only; `apps/api` enforces entitlements (`premium`, limits).
 
 ## Web (`apps/web/src`) — FSD-lite
@@ -22,7 +22,7 @@ apps/web/src/
 │   ├── ui/                   # Feature components (Base UI + @emotion/styled)
 │   └── index.ts              # Public API (only external entry point)
 └── shared/
-    ├── api/                  # Base HTTP client
+    ├── api/                  # Typed openapi-fetch client & generated schema.d.ts
     ├── config/               # Sole module calling @brojs/cli
     ├── ui/                   # Shared UI primitives & theme tokens
     └── lib/                  # Pure utilities
@@ -53,6 +53,6 @@ apps/api/src/
 ```
 
 - **Minimal slice:** start with `*.routes.ts` + `*.schema.ts`; add `*.service.ts`, `graph/`, or `index.ts` only when they own distinct logic.
-- **Hono style:** define handlers inline with paths and `@hono/zod-validator` in `*.routes.ts` (no detached controllers).
+- **Hono style:** define routes with `@hono/zod-openapi` (`createRouter()` from `core/http.ts` + `createRoute` + inline handlers in `*.routes.ts`, no detached controllers). After changing API routes or schemas, run `npm run api:types`.
 - **Isolation:** `core/` never imports `modules/`; modules never import `app.ts`/`index.ts` or internals of another module.
 - **DI & ESM:** pass external dependencies (LLM/agent, storage) into `createApp(deps)` with defaults; use `.js` extensions on relative imports (`NodeNext`).

@@ -16,6 +16,7 @@
     "apps/*/dist/**",
     "apps/web/.brojs/**",
     "apps/web/stubs/**",
+    "apps/web/src/shared/api/schema.d.ts",
     "apps/web/bro.config.js",
     "**/*.cjs"
   ],

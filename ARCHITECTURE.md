@@ -30,6 +30,7 @@ apps/web/src/
 
 - **No cross-feature imports:** compose multiple features in `pages/`; move shared code to `shared/`.
 - **Public API:** outside a feature, import only from `@/features/<name>` (`index.ts`).
+- **Segments:** inside a feature, `ui/` may import `api/` and `model/`, while `api/` and `model/` never import `ui/`. Inside `shared/`, `ui/` never imports `api/` or `config/`, `api/` may import `config/` and `lib/`, and `lib/` imports none of the other segments.
 - **Routing:** code-based `@tanstack/react-router` (`createRoute` in `app/router.tsx`, never `createFileRoute`). Global `declare module '@tanstack/react-router'` types `<Link>`/`useNavigate` everywhere without importing `app/`.
 - **Config:** keep all `@brojs/cli` calls inside `shared/config/`.
 - **Data:** use `@tanstack/react-query` for server state; use `zustand` only for shared client state.

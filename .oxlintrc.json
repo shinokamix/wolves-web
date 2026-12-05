@@ -1,9 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc"],
+  "jsPlugins": [{ "name": "architecture", "specifier": "./scripts/oxlint-architecture.mjs" }],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
+  },
+  "rules": {
+    "architecture/boundaries": "error"
   },
   "ignorePatterns": [
     "dist/**",

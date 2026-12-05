@@ -9,7 +9,6 @@
     "dist/**",
     "apps/*/dist/**",
     "apps/web/.brojs/**",
-    "apps/web/src/generated/**",
     "apps/web/stubs/**",
     "apps/web/bro.config.js",
     "**/*.cjs"

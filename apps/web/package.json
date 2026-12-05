@@ -6,31 +6,28 @@
   "main": "./src/index.tsx",
   "scripts": {
     "prestart": "node scripts/link-brojs-dev-deps.cjs",
-    "start": "npm run styles && concurrently -k \"npm run styles:watch\" \"brojs server --port=8099\"",
-    "build": "npm run clean && npm run styles && brojs build --dev",
-    "build:prod": "npm run clean && npm run styles && brojs build",
+    "start": "brojs server --port=8099",
+    "build": "npm run clean && brojs build --dev",
+    "build:prod": "npm run clean && brojs build",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "compile": "npm run styles && brojs compile",
+    "compile": "brojs compile",
     "prom": "npm run compile && brojs prom-server --port=8099",
-    "typecheck": "tsc --noEmit",
-    "styles": "tailwindcss -i src/styles.css -o src/generated/styles.css --minify",
-    "styles:watch": "tailwindcss -i src/styles.css -o src/generated/styles.css --watch"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@brojs/cli": "^2.0.1",
-    "clsx": "^2.1.1",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
     "express": "^4.22.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.1",
-    "tailwind-merge": "^3.6.0"
+    "react-router-dom": "^6.30.1"
   },
   "devDependencies": {
     "@brojs/fire.app": "^2.0.0",
     "@brojs/templates": "^2.0.0",
-    "@tailwindcss/cli": "^4.3.3",
     "@types/react": "^18.3.31",
-    "@types/react-dom": "^18.3.7",
-    "tailwindcss": "^4.3.3"
+    "@types/react-dom": "^18.3.7"
   }
 }

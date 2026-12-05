@@ -13,7 +13,6 @@
     "build:api": "npm run build --workspace apps/api",
     "clean": "node scripts/build-web.cjs clean",
     "compile": "npm run compile --workspace apps/web",
-    "styles": "npm run styles --workspace apps/web",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint --type-aware --deny-warnings apps/web/src apps/api/src",

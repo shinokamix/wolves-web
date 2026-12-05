@@ -9,7 +9,11 @@
   "rules": {
     "architecture/boundaries": "error",
     "import/no-cycle": "error",
-    "import/no-unassigned-import": "off"
+    "import/no-unassigned-import": "off",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/switch-exhaustiveness-check": "error"
   },
   "ignorePatterns": [
     "dist/**",

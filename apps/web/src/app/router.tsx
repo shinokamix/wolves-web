@@ -1,5 +1,5 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
-import { appBase } from '@/lib/navigation';
+import { appBase } from '@/shared/config';
 import HomePage from '@/pages/home';
 import NotFoundPage from '@/pages/not-found';
 

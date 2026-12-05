@@ -1,8 +1,4 @@
-import { getConfigValue } from '@brojs/cli';
-
-export function apiBase() {
-  return (getConfigValue('wolves-web.agent') || 'http://localhost:8787').replace(/\/$/, '');
-}
+import { apiBase } from '@/shared/config';
 
 export function apiUrl(path: string) {
   const normalized = path.startsWith('/') ? path : `/${path}`;

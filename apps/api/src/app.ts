@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { csrf } from 'hono/csrf';
-import { onError, type ApiEnv } from './http.js';
+import { onError, type ApiEnv } from './core/http.js';
 
 export function createApp() {
   const app = new Hono<ApiEnv>({ strict: false });

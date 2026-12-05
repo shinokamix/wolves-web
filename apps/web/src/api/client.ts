@@ -5,7 +5,8 @@ export function apiBase() {
 }
 
 export function apiUrl(path: string) {
-  return `${apiBase()}/api${path.replace(/^\/api(?=\/|$)/, '')}`;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${apiBase()}/api${normalized.replace(/^\/api(?=\/|$)/, '')}`;
 }
 
 export function apiFetch(path: string, options: RequestInit = {}) {
@@ -15,8 +16,8 @@ export function apiFetch(path: string, options: RequestInit = {}) {
 export function request<T = unknown>(path: string, options?: RequestInit): Promise<T>;
 export async function request(path: string, options: RequestInit = {}) {
   const response = await apiFetch(path, options);
+  const text = await response.text();
   if (!response.ok) {
-    const text = await response.text();
     let message = text || `Request failed (${response.status})`;
     try {
       const data = JSON.parse(text);
@@ -26,16 +27,26 @@ export async function request(path: string, options: RequestInit = {}) {
     }
     throw new Error(message);
   }
-  if (response.status === 204) {
+  if (response.status === 204 || !text) {
     return undefined;
   }
-  return response.json();
+  return JSON.parse(text);
 }
 
-export function jsonRequest<T>(path: string, body: unknown, method = 'POST') {
+export function jsonRequest<T = unknown>(
+  path: string,
+  body: unknown,
+  method = 'POST',
+  options: RequestInit = {},
+) {
+  const headers = new Headers(options.headers);
+  if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
   return request<T>(path, {
+    ...options,
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   });
 }

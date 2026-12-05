@@ -10,7 +10,6 @@ module.exports = {
   navigations: { 'wolves-web.main': '/wolves-web' },
   features: { 'wolves-web': {} },
   config: {
-    'wolves-web.api': '/api',
     'wolves-web.agent': process.env.AGENT_URL || 'http://localhost:8787',
   },
   htmlTemplatePath: undefined,

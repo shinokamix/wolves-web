@@ -54,7 +54,7 @@ Claude Code, Antigravity, Codex, OpenCode, GigaCode.
 wolves-web/
 ├── apps/
 │   ├── web/                ← BroJS и React
-│   └── api/                ← Hono, TypeScript и Prisma
+│   └── api/                ← Hono и TypeScript
 ├── scripts/build-web.cjs   ← подготовка фронтовых файлов для Jenkins
 └── package.json            ← корневые команды Jenkins и разработки
 ```
@@ -76,14 +76,13 @@ BroJS запускается из `apps/web`. Перед локальным ст
   `config: { "wolves-web.agent": "http://localhost:8787" }` → `getConfigValue("wolves-web.agent")`.
 - Фича-тоггл агента: `features: { "wolves-web": { "ai-agent": { value: "true" } } }`.
 
-## AI-агент (`apps/api/src/modules/ai/agent/`)
+## AI-агент (`apps/api/`)
 
-- Сейчас AI работает внутри API и вызывает модель напрямую. Интеграция с LangChain
-  или LangGraph остаётся требованием следующего этапа.
-- Чат отвечает на `POST /api/ai/chat` потоком текста. `GET /health` проверяет запуск API.
-- Модель подключается через совместимый с OpenAI API. Настройки провайдера:
+- AI-агент разрабатывается внутри `apps/api/` (Hono + LangChain / LangGraph).
+- `GET /health` проверяет запуск API.
+- Настройки LLM-провайдера хранятся только на сервере (**никогда во фронте**):
   - `LLM_BASE_URL` — адрес API провайдера;
-  - `LLM_API_KEY` — ключ (только на сервере, **никогда во фронте**);
+  - `LLM_API_KEY` — ключ;
   - `LLM_MODEL` — имя модели.
 - AI развёртывается вместе с API. Для удалённого фронта укажи доступный URL API
   в `wolves-web.agent`.

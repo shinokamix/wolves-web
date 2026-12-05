@@ -1,51 +1,58 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch, apiUrl, jsonRequest, request } from './client';
-const config = vi.hoisted(() => ({ url: 'https://travel.test' }));
+
+const config = vi.hoisted(() => ({ url: 'https://api.example.test' }));
 vi.mock('@brojs/cli', () => ({ getConfigValue: () => config.url }));
+
 beforeEach(() => {
-  config.url = 'https://travel.test';
+  config.url = 'https://api.example.test';
 });
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
 describe('API client', () => {
   it('uses the configured backend without duplicating /api', () => {
-    config.url = 'https://travel.test/';
-    expect(apiUrl('/api/trips')).toBe('https://travel.test/api/trips');
-    expect(apiUrl('/trips')).toBe('https://travel.test/api/trips');
+    config.url = 'https://api.example.test/';
+    expect(apiUrl('/api/items')).toBe('https://api.example.test/api/items');
+    expect(apiUrl('/items')).toBe('https://api.example.test/api/items');
   });
-  it('includes cookies for a separately hosted agent', async () => {
+
+  it('includes credentials for cross-origin API requests', async () => {
     const fetch = vi.fn().mockResolvedValue(new Response('{}'));
     vi.stubGlobal('fetch', fetch);
-    await apiFetch('/trips');
-    expect(fetch).toHaveBeenCalledWith('https://travel.test/api/trips', { credentials: 'include' });
+    await apiFetch('/items');
+    expect(fetch).toHaveBeenCalledWith('https://api.example.test/api/items', {
+      credentials: 'include',
+    });
   });
-  it('surfaces validation details to forms', async () => {
+
+  it('surfaces validation details from error responses', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
             error: 'Validation failed',
-            details: ['endDate must be on or after startDate'],
+            details: ['name is required'],
           }),
           { status: 400 },
         ),
       ),
     );
-    await expect(request('/trips')).rejects.toThrow('endDate must be on or after startDate');
+    await expect(request('/items')).rejects.toThrow('name is required');
   });
-  it('handles a successful delete with an empty body', async () => {
+
+  it('handles an empty 204 response', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
-    await expect(request('/locations/1', { method: 'DELETE' })).resolves.toBeUndefined();
+    await expect(request('/items/1', { method: 'DELETE' })).resolves.toBeUndefined();
   });
-  it('sends JSON dates as strings', async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response('{"id":"trip-1"}'));
+
+  it('serializes JSON request bodies', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response('{"id":"1"}'));
     vi.stubGlobal('fetch', fetch);
-    await jsonRequest('/trips', { startDate: '2027-01-01', endDate: '2027-01-05' });
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
-      startDate: '2027-01-01',
-      endDate: '2027-01-05',
-    });
+    await jsonRequest('/items', { name: 'Example' });
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ name: 'Example' });
   });
 });

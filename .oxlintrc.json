@@ -1,13 +1,15 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc"],
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
   "jsPlugins": [{ "name": "architecture", "specifier": "./scripts/oxlint-architecture.mjs" }],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
   },
   "rules": {
-    "architecture/boundaries": "error"
+    "architecture/boundaries": "error",
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": "off"
   },
   "ignorePatterns": [
     "dist/**",
@@ -21,7 +23,7 @@
     {
       "files": ["apps/web/src/**/*.{ts,tsx}"],
       "env": { "browser": true },
-      "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+      "plugins": ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
       "rules": {
         "react-hooks/rules-of-hooks": "error",
         "react-hooks/exhaustive-deps": "warn",

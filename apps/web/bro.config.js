@@ -1,10 +1,13 @@
 const path = require('node:path');
 const pkg = require('./package');
 
+const version =
+  process.env.NODE_ENV === 'production' ? process.env.VERSION || pkg.version : pkg.version;
+
 module.exports = {
   apiPath: 'stubs/api',
   webpackConfig: {
-    output: { publicPath: `/static/${pkg.name}/${process.env.VERSION || pkg.version}/` },
+    output: { publicPath: `/static/${pkg.name}/${version}/` },
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     plugins: [
       {

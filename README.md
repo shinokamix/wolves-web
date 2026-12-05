@@ -20,7 +20,7 @@ npm ci
 ## Структура
 
 ```text
-apps/web/             # BroJS, React 18, React Router, Base UI, Emotion, HTTP-клиент, Vitest
+apps/web/             # BroJS, React 18, TanStack Router, Base UI, Emotion, HTTP-клиент, Vitest
 apps/api/             # Hono + TypeScript (@hono/node-server)
 scripts/build-web.cjs # сборка фронта и копирование результата в корневой dist/
 package.json          # npm workspaces и корневые скрипты (включая контракт Jenkins)

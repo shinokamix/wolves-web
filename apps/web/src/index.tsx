@@ -2,7 +2,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
-import App from './app';
+import App from './app/app';
 
 export default () => <App />;
 
@@ -13,12 +13,18 @@ export const mount = (
   element = document.getElementById('app')!,
 ) => {
   rootElement = ReactDOM.createRoot(element);
-  rootElement.render(<Component />);
+  const render = () => {
+    rootElement?.render(
+      <React.StrictMode>
+        <Component />
+      </React.StrictMode>,
+    );
+  };
+
+  render();
 
   if (module.hot) {
-    module.hot.accept('./app', () => {
-      rootElement?.render(<Component />);
-    });
+    module.hot.accept('./app/app', render);
   }
 };
 

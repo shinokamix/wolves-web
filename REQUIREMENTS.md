@@ -21,15 +21,15 @@
 
 ## 3. Архитектура
 
-| #     | Требование                                                                                                              | Статус                           |
-| ----- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| 3.1   | Декларативная компонентная UI-библиотека (UI-kit или свой)                                                              | 🟡 Base UI (`@base-ui/react`)    |
-| 3.2   | Библиотека работы с данными — **любая** (RTK Query, TanStack Query, Zustand…)                                           | ❌                               |
-| 3.3   | CSS-in-JS / UI-kit (например, emotion)                                                                                  | ✅ Emotion (`@emotion/styled`)   |
-| 3.4   | Архитектура brojs:                                                                                                      |                                  |
-| 3.4.1 | — версионирование: версия в `publicPath` (`/static/<name>/<version>/`)                                                  | 🟡 версия `0.0.0`                |
-| 3.4.2 | — фича-тогглы: `features` в `apps/web/bro.config.js`, в коде `getFeatureValue()` из `@brojs/cli`                        | ❌                               |
-| 3.4.3 | — конфигурация: `config` / `navigations` в `apps/web/bro.config.js`, в коде `getConfigValue()` / `getNavigationValue()` | ✅ `client.ts` / `navigation.ts` |
+| #     | Требование                                                                                                              | Статус                         |
+| ----- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| 3.1   | Декларативная компонентная UI-библиотека (UI-kit или свой)                                                              | 🟡 Base UI (`@base-ui/react`)  |
+| 3.2   | Библиотека работы с данными — **любая** (RTK Query, TanStack Query, Zustand…)                                           | ❌                             |
+| 3.3   | CSS-in-JS / UI-kit (например, emotion)                                                                                  | ✅ Emotion (`@emotion/styled`) |
+| 3.4   | Архитектура brojs:                                                                                                      |                                |
+| 3.4.1 | — версионирование: версия в `publicPath` (`/static/<name>/<version>/`)                                                  | 🟡 версия `0.0.0`              |
+| 3.4.2 | — фича-тогглы: `features` в `apps/web/bro.config.js`, в коде `getFeatureValue()` из `@brojs/cli`                        | ❌                             |
+| 3.4.3 | — конфигурация: `config` / `navigations` в `apps/web/bro.config.js`, в коде `getConfigValue()` / `getNavigationValue()` | ✅ `shared/config/index.ts`    |
 
 ## 4. Технические требования
 
@@ -66,7 +66,7 @@ BroJS запускается из `apps/web`. Перед локальным ст
 - Корневой `npm ci` устанавливает оба приложения. `npm run build:prod`
   запускает BroJS из `apps/web` и готовит корневой `dist/` для публикации Jenkins.
 - `npm run check` проверяет оба пакета, а `npm run dev` запускает их вместе.
-  `npm test` запускает тесты фронта.
+  `npm test` запускает тесты фронта и API.
 - Приложения общаются по HTTP и не импортируют код друг друга.
 
 ## Фронт
@@ -96,8 +96,8 @@ BroJS запускается из `apps/web`. Перед локальным ст
 
 ## CI/CD
 
-- План для CI на PR: проверять сборку фронта командами Jenkins и независимо
-  запускать проверку типов для `apps/api/`.
+- **CI:** GitHub Actions на push в `main` и PR запускает `npm run check`, `npm test`,
+  сборку фронта по контракту Jenkins и `npm run build:api`.
 - **CD:** Jenkins публикует фронт для BroJS. API развёртывается отдельно.
 
 ---

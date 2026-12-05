@@ -11,6 +11,7 @@ const WEB_RANK = new Map([
   ['pages', 2],
   ['app', 3],
 ]);
+const FEATURE_SEGMENTS = new Set(['api', 'model', 'ui']);
 const SHARED_ALLOWED = new Map([
   ['api', ['config', 'lib']],
   ['config', ['lib']],
@@ -21,7 +22,53 @@ const API_ENTRY = new Set(['app', 'index']);
 
 const isRelative = (specifier) => /^\.\.?(\/|$)/.test(specifier);
 const splitPath = (rel) => rel.replace(/(?:\.d)?\.(?:tsx?|jsx?|mjs|cjs|mts|cts)$/, '').split('/');
+const stripTest = (segment) => segment.replace(/\.test$/, '');
 const isPublicEntry = (parts) => parts.length === 2 || (parts.length === 3 && parts[2] === 'index');
+
+function validateWebLocation(parts) {
+  const [layer, slice, segment] = parts;
+  if (parts.length === 1) {
+    return stripTest(layer) === 'index'
+      ? null
+      : `Invalid web file location "${parts.join('/')}". Place files under app/, pages/, features/<name>/, or shared/<segment>/.`;
+  }
+  if (!WEB_RANK.has(layer)) {
+    return `Invalid web layer "${layer}". Allowed top-level directories in apps/web/src: app/, pages/, features/, shared/.`;
+  }
+  if (layer === 'features') {
+    if (parts.length < 3) {
+      return `Feature files must live inside features/<name>/ (got "${parts.join('/')}").`;
+    }
+    const isIndex = parts.length === 3 && stripTest(segment) === 'index';
+    if (!isIndex && (parts.length < 4 || !FEATURE_SEGMENTS.has(segment))) {
+      return `Invalid feature segment "${segment}" in features/${slice}/. Allowed: index.ts, api/, model/, ui/.`;
+    }
+  }
+  if (layer === 'shared') {
+    if (parts.length < 3 || !SHARED_ALLOWED.has(slice)) {
+      return `Invalid shared segment "${slice ?? ''}". Allowed segments in apps/web/src/shared/: api/, config/, ui/, lib/.`;
+    }
+  }
+  return null;
+}
+
+function validateApiLocation(parts) {
+  const [layer] = parts;
+  if (parts.length === 1) {
+    return API_ENTRY.has(stripTest(layer))
+      ? null
+      : `Invalid API root file "${parts.join('/')}". Only app.ts and index.ts belong at apps/api/src root; use core/ or modules/<name>/.`;
+  }
+  if (layer === 'core') {
+    return null;
+  }
+  if (layer === 'modules') {
+    return parts.length >= 3
+      ? null
+      : `API module files must live inside modules/<name>/ (got "${parts.join('/')}").`;
+  }
+  return `Invalid API layer "${layer}". Allowed top-level directories in apps/api/src: core/, modules/.`;
+}
 
 function relativeInside(root, filePath) {
   const rel = path.relative(root, filePath);
@@ -60,9 +107,13 @@ function checkWeb(fromParts, filename, specifier) {
   if (
     toParts.length === 1 &&
     toLayer === 'index' &&
-    !(fromParts.length === 1 && fromLayer === 'index')
+    !(fromParts.length === 1 && stripTest(fromLayer) === 'index')
   ) {
     return 'Source modules must not import apps/web/src/index.tsx.';
+  }
+
+  if (fromParts.length === 1 && fromLayer === 'index' && toLayer !== 'app') {
+    return 'apps/web/src/index.tsx may only import from app/.';
   }
 
   if (WEB_RANK.get(fromLayer) < WEB_RANK.get(toLayer)) {
@@ -142,6 +193,7 @@ export default {
 
         const fromParts = splitPath(webRel ?? apiRel);
         const checkImport = webRel ? checkWeb : checkApi;
+        const validateLocation = webRel ? validateWebLocation : validateApiLocation;
 
         function check(node, specifier) {
           if (typeof specifier !== 'string' || !specifier) return;
@@ -150,6 +202,23 @@ export default {
         }
 
         return {
+          Program(node) {
+            const locationMessage = validateLocation(fromParts);
+            if (locationMessage) {
+              context.report({ node, message: locationMessage });
+            }
+            if (webRel) {
+              for (const comment of context.sourceCode.getAllComments()) {
+                if (/@jsxImportSource\b/.test(comment.value)) {
+                  context.report({
+                    node: comment,
+                    message:
+                      'Do not use @jsxImportSource in apps/web/src; BroJS uses classic React JSX runtime (style with @emotion/styled).',
+                  });
+                }
+              }
+            }
+          },
           ImportDeclaration: (node) => check(node.source, node.source?.value),
           ExportNamedDeclaration: (node) => node.source && check(node.source, node.source.value),
           ExportAllDeclaration: (node) => check(node.source, node.source?.value),

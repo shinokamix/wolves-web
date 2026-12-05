@@ -25,9 +25,28 @@
       "rules": {
         "react-hooks/rules-of-hooks": "error",
         "react-hooks/exhaustive-deps": "warn",
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "process",
+            "message": "Do not use process in apps/web/src; read runtime config/flags via @/shared/config."
+          }
+        ],
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@tanstack/react-router",
+                "importNames": ["createFileRoute"],
+                "message": "Use code-based createRoute in apps/web/src/app/router.tsx, never createFileRoute."
+              },
+              {
+                "name": "@emotion/react",
+                "importNames": ["jsx"],
+                "message": "BroJS uses classic React JSX runtime; style with @emotion/styled instead of the Emotion JSX pragma."
+              }
+            ],
             "patterns": [
               {
                 "group": ["wolves-web-api", "wolves-web-api/*", "dotenv", "dotenv/*"],

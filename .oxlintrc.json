@@ -52,6 +52,10 @@
           {
             "name": "process",
             "message": "Do not use process in apps/web/src; read runtime config/flags via @/shared/config."
+          },
+          {
+            "name": "fetch",
+            "message": "Do not call fetch directly outside apps/web/src/shared/api; use @/shared/api/client (or put HTTP/SSE helpers in shared/api/)."
           }
         ],
         "no-restricted-imports": [
@@ -75,6 +79,18 @@
                 "message": "apps/web must not import from apps/api or dotenv."
               }
             ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/shared/api/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "process",
+            "message": "Do not use process in apps/web/src; read runtime config/flags via @/shared/config."
           }
         ]
       }

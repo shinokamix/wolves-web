@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wolves
+      POSTGRES_PASSWORD: wolves
+      POSTGRES_DB: wolves
+    ports:
+      - '5432:5432'
+    volumes:
+      - wolves_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U wolves -d wolves']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  wolves_pg_data:

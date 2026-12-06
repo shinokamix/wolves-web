@@ -1,7 +1,9 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
-import { appBase } from '@/shared/config';
 import HomePage from '@/pages/home';
+import LoginPage from '@/pages/login';
 import NotFoundPage from '@/pages/not-found';
+import RegisterPage from '@/pages/register';
+import { appBase } from '@/shared/config';
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -13,7 +15,19 @@ const homeRoute = createRoute({
   component: HomePage,
 });
 
-const routeTree = rootRoute.addChildren([homeRoute]);
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: LoginPage,
+});
+
+const registerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/register',
+  component: RegisterPage,
+});
+
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, registerRoute]);
 
 export function createAppRouter() {
   return createRouter({

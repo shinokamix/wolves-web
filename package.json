@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
+    "drizzle-kit": "^0.31.11",
     "openapi-typescript": "^7.13.0",
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",

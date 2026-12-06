@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputPath = path.join(root, 'apps', 'web', 'src', 'shared', 'api', 'schema.d.ts');
 const checkOnly = process.argv.includes('--check');
 const OPENAPI_INTERNAL_ROUTES = new Set(['GET /openapi.json']);
+const OPENAPI_SKIP_PREFIXES = ['/api/auth/'];
 
 const app = createApp();
 const document = app.getOpenAPI31Document(OPENAPI_DOC) as unknown as OpenAPI3;
@@ -19,6 +20,7 @@ const undocumentedRoutes = [
     inspectRoutes(app)
       .filter((route) => !(route.isMiddleware && route.method === 'ALL'))
       .filter((route) => !OPENAPI_INTERNAL_ROUTES.has(`${route.method} ${route.path}`))
+      .filter((route) => !OPENAPI_SKIP_PREFIXES.some((prefix) => route.path.startsWith(prefix)))
       .filter((route) => {
         const openApiPath = route.path.replace(/:([^/{}]+)(?:\{[^}]+\})?/g, '{$1}');
         const pathItem = documentedPaths[openApiPath];

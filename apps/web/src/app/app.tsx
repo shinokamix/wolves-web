@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { RouterProvider } from '@tanstack/react-router';
+import { GlobalStyles } from '@/shared/ui';
 import { createAppRouter, type AppRouter } from './router';
 
 export default function App() {
@@ -18,5 +19,10 @@ export default function App() {
     return null;
   }
 
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      <GlobalStyles />
+      <RouterProvider router={router} />
+    </>
+  );
 }

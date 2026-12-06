@@ -5,6 +5,7 @@ Verify from repo root: `npm run check` (plus `VERSION=main npm run build:prod &&
 ## Constraints (Do Not Break)
 
 - **Architecture:** follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (`apps/web`: FSD-lite `app → pages → features → shared`, code-based `@tanstack/react-router`; `apps/api`: Hono vertical slices `modules/* → core`).
+- **Design & UI:** follow [docs/DESIGN.md](docs/DESIGN.md) and compose screens from `apps/web/src/shared/ui/`.
 - **Simplicity:** keep changes minimal and direct for the current task (KISS/YAGNI over premature DRY); avoid speculative abstractions, fallback layers, or extracting code to `shared/`/`core/` before there are real repeated consumers.
 - **Tests:** do not write or add any tests for now (unit, integration, or e2e) unless explicitly requested.
 - **Jenkins contract:** root `npm ci` + `VERSION=main npm run build:prod` must emit a non-empty root `dist/index.js` (`scripts/build-web.cjs`).

@@ -3,6 +3,7 @@ import HomePage from '@/pages/home';
 import LoginPage from '@/pages/login';
 import NotFoundPage from '@/pages/not-found';
 import RegisterPage from '@/pages/register';
+import SettingsPage from '@/pages/settings';
 import { appBase } from '@/shared/config';
 
 const rootRoute = createRootRoute({
@@ -27,7 +28,13 @@ const registerRoute = createRoute({
   component: RegisterPage,
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, loginRoute, registerRoute]);
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  component: SettingsPage,
+});
+
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, registerRoute, settingsRoute]);
 
 export function createAppRouter() {
   return createRouter({

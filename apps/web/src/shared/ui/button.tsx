@@ -58,6 +58,11 @@ const StyledButton = styled(BaseButton)`
     opacity: 0.45;
     cursor: not-allowed;
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
 `;
 
 export function Button({ variant = 'primary', fullWidth = false, ...props }: ButtonProps) {

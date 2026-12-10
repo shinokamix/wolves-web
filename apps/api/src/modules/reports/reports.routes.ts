@@ -1,0 +1,119 @@
+import { createRoute, z } from '@hono/zod-openapi';
+import type { AppDb } from '../../core/db.js';
+import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/http.js';
+import { findUserShop } from '../shops/index.js';
+import { ReportsListResponseSchema, UploadReportsResponseSchema } from './reports.schema.js';
+import { listShopReports, upsertParsedReports } from './reports.service.js';
+import { parseWbXlsx } from './wb-xlsx.parser.js';
+
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+const listReportsRoute = createRoute({
+  method: 'get',
+  path: '/',
+  responses: {
+    200: {
+      description: 'Uploaded realization reports for the active shop',
+      content: {
+        'application/json': {
+          schema: ReportsListResponseSchema,
+        },
+      },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+  },
+});
+
+const uploadReportRoute = createRoute({
+  method: 'post',
+  path: '/upload',
+  request: {
+    body: {
+      required: true,
+      content: {
+        'multipart/form-data': {
+          schema: z.object({
+            file: z
+              .custom<File>((value) => value instanceof File, {
+                message: 'Прикрепите файл отчёта реализации (.xlsx)',
+              })
+              .openapi({
+                type: 'string',
+                format: 'binary',
+              }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Parsed and stored realization reports',
+      content: {
+        'application/json': {
+          schema: UploadReportsResponseSchema,
+        },
+      },
+    },
+    400: {
+      description: 'Invalid file or missing shop',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+    401: {
+      description: 'Unauthorized',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+  },
+});
+
+export function createReportRoutes(getDb: () => AppDb) {
+  const router = createRouter();
+
+  router.openapi(listReportsRoute, async (context) => {
+    const user = getAuthUser(context);
+    const db = getDb();
+    const shop = await findUserShop(db, user.id);
+    if (!shop) {
+      return context.json({ reports: [] }, 200);
+    }
+    const items = await listShopReports(db, shop.id);
+    return context.json({ reports: items }, 200);
+  });
+
+  router.openapi(uploadReportRoute, async (context) => {
+    const user = getAuthUser(context);
+    const db = getDb();
+    const shop = await findUserShop(db, user.id);
+    if (!shop) {
+      throw new HttpError(400, 'Сначала создайте магазин в настройках');
+    }
+
+    const { file: uploaded } = context.req.valid('form');
+    if (!uploaded.name.toLowerCase().endsWith('.xlsx')) {
+      throw new HttpError(
+        400,
+        'Поддерживаются только файлы .xlsx (детализация отчёта реализации Wildberries)',
+      );
+    }
+    if (uploaded.size === 0) {
+      throw new HttpError(400, 'Выбранный файл пустой');
+    }
+    if (uploaded.size > MAX_UPLOAD_BYTES) {
+      throw new HttpError(400, 'Файл превышает лимит 20 МБ');
+    }
+
+    const buffer = await uploaded.arrayBuffer();
+    const parsed = await parseWbXlsx(buffer);
+    const saved = await upsertParsedReports(db, {
+      shopId: shop.id,
+      parsed,
+    });
+
+    return context.json({ uploaded: saved }, 200);
+  });
+
+  return router;
+}

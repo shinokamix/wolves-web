@@ -4,6 +4,7 @@ import { csrf } from 'hono/csrf';
 import { createDatabase, type AppDb } from './core/db.js';
 import { createRequireAuth, createRouter, onError } from './core/http.js';
 import { createAuth, type AuthInstance } from './modules/auth/index.js';
+import { createReportRoutes } from './modules/reports/index.js';
 import { createShopRoutes } from './modules/shops/index.js';
 
 export type AppDeps = {
@@ -94,6 +95,10 @@ export function createApp(deps: AppDeps = {}) {
   app.use('/api/shop', requireAuth);
   app.use('/api/shop/*', requireAuth);
   app.route('/api/shop', createShopRoutes(getDb));
+
+  app.use('/api/reports', requireAuth);
+  app.use('/api/reports/*', requireAuth);
+  app.route('/api/reports', createReportRoutes(getDb));
 
   app.doc31('/openapi.json', OPENAPI_DOC);
 

@@ -2,8 +2,9 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { cors } from 'hono/cors';
 import { csrf } from 'hono/csrf';
 import { createDatabase, type AppDb } from './core/db.js';
-import { createRouter, onError } from './core/http.js';
+import { createRequireAuth, createRouter, onError } from './core/http.js';
 import { createAuth, type AuthInstance } from './modules/auth/index.js';
+import { createShopRoutes } from './modules/shops/index.js';
 
 export type AppDeps = {
   db?: AppDb;
@@ -41,15 +42,35 @@ export function createApp(deps: AppDeps = {}) {
     .filter(Boolean)
     .map((value) => new URL(value).origin);
 
+  let dbInstance: AppDb | undefined = deps.db;
+  const getDb = () => {
+    if (!dbInstance) {
+      dbInstance = createDatabase().db;
+    }
+    return dbInstance;
+  };
+
   let authInstance: AuthInstance | undefined =
     deps.auth ?? (deps.db ? createAuth({ db: deps.db, trustedOrigins: origins }) : undefined);
 
   const getAuth = () => {
     if (!authInstance) {
-      authInstance = createAuth({ db: createDatabase().db, trustedOrigins: origins });
+      authInstance = createAuth({ db: getDb(), trustedOrigins: origins });
     }
     return authInstance;
   };
+
+  const requireAuth = createRequireAuth(async (headers) => {
+    const session = await getAuth().api.getSession({ headers });
+    if (!session?.user) {
+      return null;
+    }
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+    };
+  });
 
   app.use(
     cors({
@@ -69,6 +90,11 @@ export function createApp(deps: AppDeps = {}) {
 
   app.openapi(healthRoute, (context) => context.json({ ok: true }, 200));
   app.on(['GET', 'POST'], '/api/auth/*', (context) => getAuth().handler(context.req.raw));
+
+  app.use('/api/shop', requireAuth);
+  app.use('/api/shop/*', requireAuth);
+  app.route('/api/shop', createShopRoutes(getDb));
+
   app.doc31('/openapi.json', OPENAPI_DOC);
 
   app.notFound((context) => context.json({ error: 'Not found' }, 404));

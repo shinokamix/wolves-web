@@ -1,11 +1,20 @@
 import type { HttpBindings } from '@hono/node-server';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
-import type { ErrorHandler } from 'hono';
+import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string;
+};
+
 export type ApiEnv = {
   Bindings: HttpBindings;
+  Variables: {
+    user?: AuthUser;
+  };
 };
 
 export const ErrorSchema = z.object({
@@ -35,6 +44,27 @@ export class HttpError extends Error {
   ) {
     super(message);
   }
+}
+
+export function createRequireAuth(
+  resolveUser: (headers: Headers) => Promise<AuthUser | null>,
+): MiddlewareHandler<ApiEnv> {
+  return async (context, next) => {
+    const user = await resolveUser(context.req.raw.headers);
+    if (!user) {
+      throw new HttpError(401, 'Требуется авторизация');
+    }
+    context.set('user', user);
+    await next();
+  };
+}
+
+export function getAuthUser(context: Context<ApiEnv>): AuthUser {
+  const user = context.get('user');
+  if (!user) {
+    throw new HttpError(401, 'Требуется авторизация');
+  }
+  return user;
 }
 
 export const onError: ErrorHandler<ApiEnv> = (error, context) => {

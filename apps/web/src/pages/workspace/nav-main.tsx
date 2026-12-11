@@ -1,5 +1,6 @@
 import React from 'react';
-import { ChartBar, GearSix } from '@phosphor-icons/react';
+import { ChartBar, GearSix, Sparkle } from '@phosphor-icons/react';
+import { agentEnabled } from '@/shared/config';
 import { Link, useMatchRoute } from '@tanstack/react-router';
 import {
   SidebarGroup,
@@ -11,10 +12,11 @@ import {
 
 const items: {
   title: string;
-  to: '/overview' | '/settings';
+  to: '/overview' | '/agent' | '/settings';
   icon: typeof ChartBar;
 }[] = [
   { title: 'Обзор', to: '/overview', icon: ChartBar },
+  { title: 'AI-аналитик', to: '/agent', icon: Sparkle },
   { title: 'Настройки', to: '/settings', icon: GearSix },
 ];
 
@@ -26,6 +28,7 @@ export function NavMain() {
     <SidebarGroup>
       <SidebarMenu>
         {items.map((item) => {
+          if (item.to === '/agent' && !agentEnabled()) return null;
           const Icon = item.icon;
           return (
             <SidebarMenuItem key={item.to}>

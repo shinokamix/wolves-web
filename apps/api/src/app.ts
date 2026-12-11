@@ -6,11 +6,14 @@ import { createRequireAuth, createRouter, onError } from './core/http.js';
 import { createAuth, type AuthInstance } from './modules/auth/index.js';
 import { createReportRoutes } from './modules/reports/index.js';
 import { createShopRoutes } from './modules/shops/index.js';
+import { createAgentRoutes } from './modules/agent/agent.routes.js';
+import { createAnalyst } from './modules/agent/agent.service.js';
 
 export type AppDeps = {
   db?: AppDb;
   auth?: AuthInstance;
   wbFetch?: typeof fetch;
+  analyst?: ReturnType<typeof createAnalyst>;
 };
 
 export const OPENAPI_DOC = {
@@ -100,6 +103,13 @@ export function createApp(deps: AppDeps = {}) {
   app.use('/api/reports', requireAuth);
   app.use('/api/reports/*', requireAuth);
   app.route('/api/reports', createReportRoutes(getDb));
+
+  app.use('/api/agent', requireAuth);
+  app.use('/api/agent/*', requireAuth);
+  app.route(
+    '/api/agent',
+    createAgentRoutes(getDb, deps.analyst === undefined ? createAnalyst() : deps.analyst),
+  );
 
   app.doc31('/openapi.json', OPENAPI_DOC);
 

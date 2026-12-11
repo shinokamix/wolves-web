@@ -7,7 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node -e \"require('node:fs').cpSync('src/certs', 'dist/certs', { recursive: true })\"",
     "typecheck": "tsc --noEmit",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate"
@@ -15,10 +15,12 @@
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1.6.4",
+    "@langchain/core": "^1.5.4",
     "better-auth": "^1.7.29",
     "dotenv": "^17.2.3",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.19",
+    "langchain-gigachat": "^0.0.18",
     "postgres": "^4.2.0",
     "read-excel-file": "^9.3.24",
     "zod": "^4.6.7"

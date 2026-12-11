@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
 import type { ExpenseCategory, ReportSummaryDto, UploadedReportItemDto } from './reports.schema.js';
 import { HttpError } from '../../core/http.js';
@@ -96,6 +96,25 @@ export async function upsertParsedReports(
 
     return results;
   });
+}
+
+export async function countExpenseOperations(
+  db: AppDb,
+  shopId: string,
+  reportIds: string[],
+  category: ExpenseCategory,
+) {
+  const amount = sql`(${reportOperations.data}->'breakdown'->>${category})::bigint`;
+  return db
+    .select({
+      reportId: reportOperations.reportId,
+      entries: count(),
+      kopecks: sql<number>`sum(${amount})`.mapWith(Number),
+    })
+    .from(reportOperations)
+    .innerJoin(reports, eq(reports.id, reportOperations.reportId))
+    .where(and(eq(reports.shopId, shopId), inArray(reports.id, reportIds), sql`${amount} <> 0`))
+    .groupBy(reportOperations.reportId);
 }
 
 export async function listReportOperations(

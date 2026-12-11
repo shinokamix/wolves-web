@@ -78,6 +78,13 @@ export const workspaceStyles = css`
     padding: 28px 32px 64px;
   }
 
+  [data-slot='sidebar-page']:has(> [data-slot='agent-chat']) {
+    flex: 1;
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+  }
+
   @media (max-width: 767px) {
     [data-slot='sidebar-page'] {
       padding: 20px 16px 40px;

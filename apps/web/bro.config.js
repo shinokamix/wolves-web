@@ -22,7 +22,7 @@ module.exports = {
     ],
   },
   navigations: { 'wolves-web.main': '/wolves-web' },
-  features: { 'wolves-web': {} },
+  features: { 'wolves-web': { 'ai-agent': { value: true } } },
   config: {
     'wolves-web.agent': process.env.AGENT_URL || 'http://localhost:8787',
   },

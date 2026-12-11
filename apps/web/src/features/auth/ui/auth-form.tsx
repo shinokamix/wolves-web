@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Form } from '@base-ui/react/form';
 import styled from '@emotion/styled';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
@@ -119,19 +119,12 @@ function mapAuthError(code?: string): MappedAuthError {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const navigate = useNavigate();
-  const { data: session, refetch } = authClient.useSession();
   const [showPassword, setShowPassword] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const isRegister = mode === 'register';
-
-  useEffect(() => {
-    if (session?.user) {
-      void navigate({ to: '/', replace: true });
-    }
-  }, [navigate, session]);
 
   const validatePassword = (value: unknown) => {
     const password = readString(value);
@@ -171,18 +164,13 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      await refetch();
-      await navigate({ to: '/', replace: true });
+      await navigate({ to: '/overview', replace: true });
     } catch {
       setFormError('Сервер недоступен. Проверьте подключение и попробуйте снова');
     } finally {
       setSubmitting(false);
     }
   };
-
-  if (session?.user) {
-    return null;
-  }
 
   return (
     <AuthShell>

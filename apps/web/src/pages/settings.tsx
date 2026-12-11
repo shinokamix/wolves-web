@@ -2,7 +2,6 @@ import React from 'react';
 import styled from '@emotion/styled';
 import { ShopSettingsForm, useShopQuery } from '@/features/shop';
 import { Button } from '@/shared/ui';
-import { WorkspaceShell } from './workspace-shell';
 
 const Layout = styled.div`
   .sub {
@@ -26,7 +25,7 @@ const Layout = styled.div`
   }
 `;
 
-function SettingsContent() {
+export default function SettingsPage() {
   const shopQuery = useShopQuery(true);
 
   return (
@@ -49,13 +48,5 @@ function SettingsContent() {
         <ShopSettingsForm shop={shopQuery.data ?? null} />
       )}
     </Layout>
-  );
-}
-
-export default function SettingsPage() {
-  return (
-    <WorkspaceShell activeSection="settings">
-      <SettingsContent />
-    </WorkspaceShell>
   );
 }

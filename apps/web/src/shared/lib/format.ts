@@ -36,5 +36,8 @@ export function formatDateRange(startIso: string, endIso: string): string {
   if (startIso === endIso) {
     return `${shortDateFormatter.format(start)} ${year}`;
   }
+  if (start.getFullYear() !== year) {
+    return `${shortDateFormatter.format(start)} ${start.getFullYear()} – ${shortDateFormatter.format(end)} ${year}`;
+  }
   return `${shortDateFormatter.format(start)} – ${shortDateFormatter.format(end)} ${year}`;
 }

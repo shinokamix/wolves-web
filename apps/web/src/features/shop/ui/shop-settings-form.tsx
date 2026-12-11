@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Form } from '@base-ui/react/form';
 import styled from '@emotion/styled';
 import { CheckCircle } from '@phosphor-icons/react';
-import { Button, TextField } from '@/shared/ui';
+import { Button, Card, TextField } from '@/shared/ui';
 import { useSaveShopMutation, type ShopDto } from '../api/use-shop';
 
 export interface ShopSettingsFormProps {
@@ -12,12 +12,13 @@ export interface ShopSettingsFormProps {
   submitLabel?: string;
 }
 
-const Wrapper = styled.section`
+const Wrapper = styled(Card)`
   max-width: 520px;
+  padding: clamp(16px, 3vw, 24px);
 
-  h2 {
+  h1 {
     margin: 0 0 6px;
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 600;
   }
 
@@ -30,7 +31,7 @@ const Wrapper = styled.section`
   form {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 8px;
   }
 
   .alert {
@@ -60,45 +61,28 @@ const Wrapper = styled.section`
 export function ShopSettingsForm({
   shop,
   title = 'Магазин Wildberries',
-  description = 'Название магазина.',
+  description = 'Это название отображается в меню и над отчётами.',
   submitLabel = 'Сохранить',
 }: ShopSettingsFormProps) {
   const saveShop = useSaveShopMutation();
-  const [name, setName] = useState(shop?.name ?? '');
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    if (!shop) {
-      return;
-    }
-    setName(shop.name);
-  }, [shop]);
-
-  const handleSubmit = async () => {
-    setFormError(null);
-    setSaved(false);
-    try {
-      await saveShop.mutateAsync({ name: name.trim() });
-      setSaved(true);
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Не удалось сохранить магазин');
-    }
-  };
+  const [draft, setDraft] = useState<string | null>(null);
+  const name = draft ?? shop?.name ?? '';
+  const unchanged = Boolean(shop && name.trim() === shop.name);
 
   return (
     <Wrapper>
-      <h2>{title}</h2>
+      <h1>{title}</h1>
       <p className="desc">{description}</p>
 
       <Form
         onFormSubmit={() => {
-          void handleSubmit();
+          if (!unchanged)
+            saveShop.mutate({ name: name.trim() }, { onSuccess: () => setDraft(null) });
         }}
       >
-        {formError ? (
+        {saveShop.isError ? (
           <div className="alert" role="alert">
-            {formError}
+            {saveShop.error.message}
           </div>
         ) : null}
 
@@ -114,17 +98,17 @@ export function ShopSettingsForm({
               : 'Укажите название магазина'
           }
           onChange={(event) => {
-            setName(event.target.value);
-            setSaved(false);
+            setDraft(event.target.value);
+            if (!saveShop.isIdle) saveShop.reset();
           }}
         />
 
         <div className="footer">
-          <Button type="submit" disabled={saveShop.isPending}>
+          <Button type="submit" disabled={saveShop.isPending || unchanged}>
             {saveShop.isPending ? 'Сохраняем…' : submitLabel}
           </Button>
-          {saved ? (
-            <span className="saved">
+          {saveShop.isSuccess ? (
+            <span className="saved" role="status">
               <CheckCircle size={16} weight="duotone" />
               Сохранено
             </span>

@@ -1,9 +1,13 @@
 import crypto from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
-import type { ReportSummaryDto, UploadedReportItemDto } from './reports.schema.js';
-import { reports, type ReportRow } from './reports.tables.js';
+import type { ExpenseCategory, ReportSummaryDto, UploadedReportItemDto } from './reports.schema.js';
+import { HttpError } from '../../core/http.js';
+import { reportOperations, reports, type ReportRow } from './reports.tables.js';
 import type { ParsedReport } from './wb-xlsx.parser.js';
+import { calculatePayout } from './reports.calculation.js';
+
+const OPERATIONS_PAGE_SIZE = 100;
 
 function toReportSummaryDto(row: ReportRow): ReportSummaryDto {
   return {
@@ -13,7 +17,11 @@ function toReportSummaryDto(row: ReportRow): ReportSummaryDto {
     periodEnd: row.periodEnd,
     lineCount: row.lineCount,
     salesKopecks: row.salesKopecks,
-    payoutKopecks: row.payoutKopecks,
+    payoutKopecks: row.breakdown
+      ? calculatePayout(row.salesKopecks, row.breakdown)
+      : row.payoutKopecks,
+    breakdown: row.breakdown,
+    unclassifiedCount: row.unclassifiedCount,
   };
 }
 
@@ -38,62 +46,96 @@ export async function upsertParsedReports(
     const results: UploadedReportItemDto[] = [];
 
     for (const item of params.parsed) {
-      const [existing] = await tx
-        .select()
-        .from(reports)
-        .where(
-          and(
-            eq(reports.shopId, params.shopId),
-            eq(reports.externalReportId, item.externalReportId),
-          ),
-        )
-        .limit(1);
-
-      const now = new Date();
+      const id = crypto.randomUUID();
       const values = {
         periodStart: item.periodStart,
         periodEnd: item.periodEnd,
         lineCount: item.lineCount,
         salesKopecks: item.salesKopecks,
         payoutKopecks: item.payoutKopecks,
-        updatedAt: now,
+        breakdown: item.breakdown,
+        unclassifiedCount: item.unclassifiedCount,
+        updatedAt: new Date(),
       };
 
-      let saved: ReportRow | undefined;
-      let status: 'created' | 'updated';
+      const [saved] = await tx
+        .insert(reports)
+        .values({
+          id,
+          shopId: params.shopId,
+          externalReportId: item.externalReportId,
+          ...values,
+        })
+        .onConflictDoUpdate({
+          target: [reports.shopId, reports.externalReportId],
+          set: values,
+        })
+        .returning();
+      if (!saved) throw new Error('Failed to save report');
 
-      if (existing) {
-        status = 'updated';
-        const [updated] = await tx
-          .update(reports)
-          .set(values)
-          .where(eq(reports.id, existing.id))
-          .returning();
-        saved = updated;
-      } else {
-        status = 'created';
-        const [created] = await tx
-          .insert(reports)
-          .values({
-            id: crypto.randomUUID(),
-            shopId: params.shopId,
-            externalReportId: item.externalReportId,
-            ...values,
-          })
-          .returning();
-        saved = created;
-      }
-
-      if (!saved) {
-        throw new Error(existing ? 'Failed to update report' : 'Failed to create report');
+      // An upsert preserves the existing id, including when another import wins the race.
+      const created = saved.id === id;
+      if (!created)
+        await tx.delete(reportOperations).where(eq(reportOperations.reportId, saved.id));
+      // Keep inserts below PostgreSQL's parameter limit for large weekly reports.
+      for (let start = 0; start < item.operations.length; start += 1000) {
+        await tx.insert(reportOperations).values(
+          item.operations.slice(start, start + 1000).map((data) => ({
+            reportId: saved.id,
+            sourceRow: data.sourceRow,
+            data,
+          })),
+        );
       }
 
       results.push({
         ...toReportSummaryDto(saved),
-        status,
+        status: created ? 'created' : 'updated',
       });
     }
 
     return results;
   });
+}
+
+export async function listReportOperations(
+  db: AppDb,
+  shopId: string,
+  reportId: string,
+  category: ExpenseCategory,
+  offset: number,
+) {
+  const [report] = await db
+    .select({ id: reports.id })
+    .from(reports)
+    .where(and(eq(reports.id, reportId), eq(reports.shopId, shopId)))
+    .limit(1);
+  if (!report) throw new HttpError(404, 'Отчёт не найден');
+  const amount = sql<number>`(${reportOperations.data}->'breakdown'->>${category})::bigint`;
+  const filter = and(eq(reportOperations.reportId, reportId), sql`${amount} <> 0`);
+  return db.transaction(
+    async (tx) => {
+      const [totals] = await tx
+        .select({ total: count(), totalKopecks: sql<string>`coalesce(sum(${amount}), 0)` })
+        .from(reportOperations)
+        .where(filter);
+      const rows = await tx
+        .select({ data: reportOperations.data })
+        .from(reportOperations)
+        .where(filter)
+        .orderBy(asc(reportOperations.sourceRow))
+        .limit(OPERATIONS_PAGE_SIZE)
+        .offset(offset);
+      return {
+        pageSize: OPERATIONS_PAGE_SIZE,
+        operations: rows.map(({ data }) => ({
+          ...data,
+          payoutKopecks: calculatePayout(data.salesKopecks, data.breakdown),
+        })),
+        total: totals?.total ?? 0,
+        totalKopecks: Number(totals?.totalKopecks ?? 0),
+      };
+    },
+    { isolationLevel: 'repeatable read', accessMode: 'read only' },
+  );
 }

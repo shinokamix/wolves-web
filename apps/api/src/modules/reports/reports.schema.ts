@@ -1,5 +1,40 @@
 import { z } from '@hono/zod-openapi';
 
+export const ExpenseBreakdownSchema = z.object({
+  commission: z.number().int(),
+  logistics: z.number().int(),
+  storage: z.number().int(),
+  acceptance: z.number().int(),
+  penalties: z.number().int(),
+  deductions: z.number().int(),
+  adjustments: z.number().int(),
+  unclassified: z.number().int(),
+});
+export type ExpenseBreakdown = z.infer<typeof ExpenseBreakdownSchema>;
+
+export const ExpenseCategorySchema = ExpenseBreakdownSchema.keyof();
+export type ExpenseCategory = z.infer<typeof ExpenseCategorySchema>;
+
+export const ReportOperationSchema = z.object({
+  sourceRow: z.number().int(),
+  occurredOn: z.string().nullable(),
+  operation: z.string(),
+  article: z.string().nullable(),
+  retailAmountKopecks: z.number().int(),
+  forPayKopecks: z.number().int(),
+  salesKopecks: z.number().int(),
+  payoutKopecks: z.number().int(),
+  breakdown: ExpenseBreakdownSchema,
+});
+export type ReportOperation = z.infer<typeof ReportOperationSchema>;
+
+export const ReportOperationsResponseSchema = z.object({
+  pageSize: z.number().int().positive(),
+  operations: z.array(ReportOperationSchema),
+  total: z.number().int(),
+  totalKopecks: z.number().int(),
+});
+
 export const ReportSummarySchema = z.object({
   id: z.string(),
   externalReportId: z.string(),
@@ -8,6 +43,8 @@ export const ReportSummarySchema = z.object({
   lineCount: z.number().int(),
   salesKopecks: z.number().int(),
   payoutKopecks: z.number().int(),
+  breakdown: ExpenseBreakdownSchema.nullable(),
+  unclassifiedCount: z.number().int(),
 });
 
 export type ReportSummaryDto = z.infer<typeof ReportSummarySchema>;

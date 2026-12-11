@@ -8,9 +8,10 @@ export const workspaceStyles = css`
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    height: 64px;
-    padding: 0 16px;
-    background: var(--bg);
+    height: 56px;
+    padding: 0 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
   }
 
   @media (min-width: 768px) {
@@ -72,14 +73,17 @@ export const workspaceStyles = css`
 
   [data-slot='sidebar-page'] {
     width: 100%;
-    max-width: 880px;
+    max-width: 1440px;
     margin: 0 auto;
-    padding: 8px 28px 64px;
+    padding: 28px 32px 64px;
   }
 
   @media (max-width: 767px) {
     [data-slot='sidebar-page'] {
-      padding: 4px 16px 48px;
+      padding: 20px 16px 40px;
+    }
+    [data-slot='sidebar-inset'] > header {
+      padding: 0 16px;
     }
   }
 

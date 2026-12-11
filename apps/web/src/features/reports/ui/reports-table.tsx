@@ -3,30 +3,15 @@ import styled from '@emotion/styled';
 import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
 import type { ReportSummary } from '../api/use-reports';
 
-export interface ReportsTableProps {
+import { formatPercent, type ReportTotals } from '../model/overview';
+
+interface ReportsTableProps {
+  totals: ReportTotals;
   reports: ReportSummary[];
 }
 
-const Card = styled.section`
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow: hidden;
-
-  .toolbar {
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  h2 {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .scroll {
-    overflow-x: auto;
-  }
+const Table = styled.div`
+  overflow-x: auto;
 
   table {
     width: 100%;
@@ -110,87 +95,74 @@ const Card = styled.section`
   }
 `;
 
-function formatPercent(part: number, total: number): string | null {
-  if (total <= 0) {
-    return null;
-  }
-  return `${((Math.abs(part) / total) * 100).toFixed(0)}%`;
-}
-
-export function ReportsTable({ reports }: ReportsTableProps) {
-  const totalSales = reports.reduce((sum, item) => sum + item.salesKopecks, 0);
-  const totalPayout = reports.reduce((sum, item) => sum + item.payoutKopecks, 0);
-  const totalWithheld = totalSales - totalPayout;
-
+export function ReportsTable({ reports, totals }: ReportsTableProps) {
   return (
-    <Card>
-      <div className="toolbar">
-        <h2>Недели</h2>
-      </div>
-
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Период</th>
-              <th className="num">Продажи</th>
-              <th className="num">Удержал WB</th>
-              <th className="num">К выплате</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reports.map((report) => {
-              const wbWithheld = report.salesKopecks - report.payoutKopecks;
-              const withheldShare =
-                wbWithheld > 0 ? formatPercent(wbWithheld, report.salesKopecks) : null;
-              return (
-                <tr key={report.id}>
-                  <td>
-                    <div className="period-main">
-                      {formatDateRange(report.periodStart, report.periodEnd)}
-                    </div>
-                    <div className="period-sub">
-                      №{report.externalReportId} · {report.lineCount} опер.
-                    </div>
-                  </td>
-                  <td className="num" title={formatRubExact(report.salesKopecks)}>
-                    {formatRub(report.salesKopecks)}
-                  </td>
-                  <td className="num muted-num" title={formatRubExact(wbWithheld)}>
-                    {formatRub(wbWithheld)}
-                    {withheldShare ? <span className="share">{withheldShare}</span> : null}
-                  </td>
-                  <td
-                    className={report.payoutKopecks < 0 ? 'num payout negative' : 'num payout'}
-                    title={formatRubExact(report.payoutKopecks)}
-                  >
-                    {formatRub(report.payoutKopecks)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          {reports.length > 1 ? (
-            <tfoot>
-              <tr>
-                <td>Всего</td>
-                <td className="num" title={formatRubExact(totalSales)}>
-                  {formatRub(totalSales)}
+    <Table>
+      <table>
+        <thead>
+          <tr>
+            <th>Период</th>
+            <th className="num">Продажи</th>
+            <th className="num">Удержания WB</th>
+            <th className="num">К выплате</th>
+          </tr>
+        </thead>
+        <tbody>
+          {reports.map((report) => {
+            const wbWithheld = report.salesKopecks - report.payoutKopecks;
+            const withheldShare =
+              report.salesKopecks > 0
+                ? formatPercent((100 * wbWithheld) / report.salesKopecks)
+                : null;
+            return (
+              <tr key={report.id}>
+                <td>
+                  <div className="period-main">
+                    {formatDateRange(report.periodStart, report.periodEnd)}
+                  </div>
+                  <div className="period-sub">
+                    №{report.externalReportId} · {report.lineCount} опер.
+                    {!report.breakdown && ' · Нет детализации'}
+                    {report.unclassifiedCount > 0 && ` · Вне расчёта: ${report.unclassifiedCount}`}
+                  </div>
                 </td>
-                <td className="num muted-num" title={formatRubExact(totalWithheld)}>
-                  {formatRub(totalWithheld)}
+                <td className="num" title={formatRubExact(report.salesKopecks)}>
+                  {formatRub(report.salesKopecks)}
+                </td>
+                <td className="num muted-num" title={formatRubExact(wbWithheld)}>
+                  {formatRub(wbWithheld)}
+                  {withheldShare ? <span className="share">{withheldShare}</span> : null}
                 </td>
                 <td
-                  className={totalPayout < 0 ? 'num payout negative' : 'num payout'}
-                  title={formatRubExact(totalPayout)}
+                  className={report.payoutKopecks < 0 ? 'num payout negative' : 'num payout'}
+                  title={formatRubExact(report.payoutKopecks)}
                 >
-                  {formatRub(totalPayout)}
+                  {formatRub(report.payoutKopecks)}
                 </td>
               </tr>
-            </tfoot>
-          ) : null}
-        </table>
-      </div>
-    </Card>
+            );
+          })}
+        </tbody>
+        {reports.length > 1 ? (
+          <tfoot>
+            <tr>
+              <td>Всего</td>
+              <td className="num" title={formatRubExact(totals.sales)}>
+                {formatRub(totals.sales)}
+              </td>
+              <td className="num muted-num" title={formatRubExact(totals.withheld)}>
+                {formatRub(totals.withheld)}
+              </td>
+              <td
+                className={totals.payout < 0 ? 'num payout negative' : 'num payout'}
+                title={formatRubExact(totals.payout)}
+              >
+                {formatRub(totals.payout)}
+              </td>
+            </tr>
+          </tfoot>
+        ) : null}
+      </table>
+    </Table>
   );
 }

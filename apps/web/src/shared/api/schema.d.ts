@@ -178,12 +178,111 @@ export interface paths {
                                 lineCount: number;
                                 salesKopecks: number;
                                 payoutKopecks: number;
+                                breakdown: {
+                                    commission: number;
+                                    logistics: number;
+                                    storage: number;
+                                    acceptance: number;
+                                    penalties: number;
+                                    deductions: number;
+                                    adjustments: number;
+                                    unclassified: number;
+                                } | null;
+                                unclassifiedCount: number;
                             }[];
                         };
                     };
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{reportId}/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    category: "commission" | "logistics" | "storage" | "acceptance" | "penalties" | "deductions" | "adjustments" | "unclassified";
+                    offset?: number | null;
+                };
+                header?: never;
+                path: {
+                    reportId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Source operations contributing to an expense category */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pageSize: number;
+                            operations: {
+                                sourceRow: number;
+                                occurredOn: string | null;
+                                operation: string;
+                                article: string | null;
+                                retailAmountKopecks: number;
+                                forPayKopecks: number;
+                                salesKopecks: number;
+                                payoutKopecks: number;
+                                breakdown: {
+                                    commission: number;
+                                    logistics: number;
+                                    storage: number;
+                                    acceptance: number;
+                                    penalties: number;
+                                    deductions: number;
+                                    adjustments: number;
+                                    unclassified: number;
+                                };
+                            }[];
+                            total: number;
+                            totalKopecks: number;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Report not found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -244,6 +343,17 @@ export interface paths {
                                 lineCount: number;
                                 salesKopecks: number;
                                 payoutKopecks: number;
+                                breakdown: {
+                                    commission: number;
+                                    logistics: number;
+                                    storage: number;
+                                    acceptance: number;
+                                    penalties: number;
+                                    deductions: number;
+                                    adjustments: number;
+                                    unclassified: number;
+                                } | null;
+                                unclassifiedCount: number;
                                 /** @enum {string} */
                                 status: "created" | "updated";
                             }[];

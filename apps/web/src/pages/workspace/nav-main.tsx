@@ -3,7 +3,6 @@ import { ChartBar, GearSix } from '@phosphor-icons/react';
 import { Link, useMatchRoute } from '@tanstack/react-router';
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -25,7 +24,6 @@ export function NavMain() {
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Разделы</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           const Icon = item.icon;

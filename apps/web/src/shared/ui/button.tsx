@@ -18,7 +18,9 @@ const StyledButton = styled(BaseButton)`
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: var(--radius);
+  font-size: 13px;
   font-weight: 500;
+  line-height: 1;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;

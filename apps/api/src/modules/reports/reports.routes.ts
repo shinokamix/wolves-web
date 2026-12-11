@@ -2,8 +2,13 @@ import { createRoute, z } from '@hono/zod-openapi';
 import type { AppDb } from '../../core/db.js';
 import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/http.js';
 import { findUserShop } from '../shops/index.js';
-import { ReportsListResponseSchema, UploadReportsResponseSchema } from './reports.schema.js';
-import { listShopReports, upsertParsedReports } from './reports.service.js';
+import {
+  ExpenseCategorySchema,
+  ReportOperationsResponseSchema,
+  ReportsListResponseSchema,
+  UploadReportsResponseSchema,
+} from './reports.schema.js';
+import { listReportOperations, listShopReports, upsertParsedReports } from './reports.service.js';
 import { parseWbXlsx } from './wb-xlsx.parser.js';
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
@@ -22,6 +27,29 @@ const listReportsRoute = createRoute({
     },
     401: {
       description: 'Unauthorized',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+  },
+});
+
+const operationsRoute = createRoute({
+  method: 'get',
+  path: '/{reportId}/operations',
+  request: {
+    params: z.object({ reportId: z.string().min(1) }),
+    query: z.object({
+      category: ExpenseCategorySchema,
+      offset: z.coerce.number().int().min(0).max(10000000).default(0),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Source operations contributing to an expense category',
+      content: { 'application/json': { schema: ReportOperationsResponseSchema } },
+    },
+    401: { description: 'Unauthorized', content: { 'application/json': { schema: ErrorSchema } } },
+    404: {
+      description: 'Report not found',
       content: { 'application/json': { schema: ErrorSchema } },
     },
   },
@@ -81,6 +109,16 @@ export function createReportRoutes(getDb: () => AppDb) {
     }
     const items = await listShopReports(db, shop.id);
     return context.json({ reports: items }, 200);
+  });
+
+  router.openapi(operationsRoute, async (context) => {
+    const user = getAuthUser(context);
+    const db = getDb();
+    const shop = await findUserShop(db, user.id);
+    if (!shop) throw new HttpError(404, 'Отчёт не найден');
+    const { reportId } = context.req.valid('param');
+    const { category, offset } = context.req.valid('query');
+    return context.json(await listReportOperations(db, shop.id, reportId, category, offset), 200);
   });
 
   router.openapi(uploadReportRoute, async (context) => {

@@ -79,7 +79,7 @@ const sidebarStyles = css`
     [data-slot='sidebar-inset'] {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: calc(var(--radius) * 2);
     }
   }
 
@@ -247,7 +247,7 @@ const sidebarStyles = css`
     min-width: 0;
     min-height: 0;
     overflow: auto;
-    background: var(--bg);
+    background: var(--surface);
   }
 
   [data-slot='sidebar-backdrop'] {

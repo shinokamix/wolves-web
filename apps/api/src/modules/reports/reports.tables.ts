@@ -1,4 +1,14 @@
-import { bigint, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import type { ExpenseBreakdown, ReportOperation } from './reports.schema.js';
 import { shops } from '../shops/index.js';
 
 export const reports = pgTable(
@@ -14,6 +24,8 @@ export const reports = pgTable(
     lineCount: integer('line_count').notNull(),
     salesKopecks: bigint('sales_kopecks', { mode: 'number' }).notNull(),
     payoutKopecks: bigint('payout_kopecks', { mode: 'number' }).notNull(),
+    breakdown: jsonb('breakdown').$type<ExpenseBreakdown>(),
+    unclassifiedCount: integer('unclassified_count').notNull().default(0),
     uploadedAt: timestamp('uploaded_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
@@ -24,3 +36,15 @@ export const reports = pgTable(
 );
 
 export type ReportRow = typeof reports.$inferSelect;
+
+export const reportOperations = pgTable(
+  'report_operations',
+  {
+    reportId: text('report_id')
+      .notNull()
+      .references(() => reports.id, { onDelete: 'cascade' }),
+    sourceRow: integer('source_row').notNull(),
+    data: jsonb('data').$type<ReportOperation>().notNull(),
+  },
+  (table) => [uniqueIndex('report_operations_report_row_uidx').on(table.reportId, table.sourceRow)],
+);

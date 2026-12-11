@@ -10,6 +10,7 @@ import { createShopRoutes } from './modules/shops/index.js';
 export type AppDeps = {
   db?: AppDb;
   auth?: AuthInstance;
+  wbFetch?: typeof fetch;
 };
 
 export const OPENAPI_DOC = {
@@ -94,7 +95,7 @@ export function createApp(deps: AppDeps = {}) {
 
   app.use('/api/shop', requireAuth);
   app.use('/api/shop/*', requireAuth);
-  app.route('/api/shop', createShopRoutes(getDb));
+  app.route('/api/shop', createShopRoutes(getDb, deps.wbFetch ?? fetch));
 
   app.use('/api/reports', requireAuth);
   app.use('/api/reports/*', requireAuth);

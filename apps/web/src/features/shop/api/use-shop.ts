@@ -41,3 +41,26 @@ export function useSaveShopMutation() {
     },
   });
 }
+
+type WbAction = { action: 'connect'; token: string } | { action: 'check' | 'disconnect' };
+
+export function useWbConnection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    retry: false,
+    mutationFn: async (input: WbAction) => {
+      const { error } = await (
+        input.action === 'connect'
+          ? api.PUT('/api/shop/wb-token', { body: { token: input.token } })
+          : input.action === 'check'
+            ? api.POST('/api/shop/wb-token/check')
+            : api.DELETE('/api/shop/wb-token')
+      ).catch(() => {
+        throw new Error('Нет связи с сервером. Повторите попытку.');
+      });
+      if (error) throw new Error(error.details?.[0] ?? error.error ?? 'Ошибка подключения WB');
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SHOP_QUERY_KEY }),
+  });
+}

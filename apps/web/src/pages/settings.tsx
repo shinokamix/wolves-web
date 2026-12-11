@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { ShopSettingsForm, useShopQuery } from '@/features/shop';
+import { ShopSettingsForm, useShopQuery, WbConnection } from '@/features/shop';
 import { Button } from '@/shared/ui';
 
 const Layout = styled.div`
@@ -45,7 +45,10 @@ export default function SettingsPage() {
           </Button>
         </div>
       ) : (
-        <ShopSettingsForm shop={shopQuery.data ?? null} />
+        <>
+          <ShopSettingsForm shop={shopQuery.data ?? null} />
+          {shopQuery.data && <WbConnection shop={shopQuery.data} />}
+        </>
       )}
     </Layout>
   );

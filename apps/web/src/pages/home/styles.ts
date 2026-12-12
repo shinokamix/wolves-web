@@ -165,37 +165,19 @@ export const Landing = styled.div`
       object-position: 68% center;
     }
   }
-  .film-controls {
+  .play {
     position: absolute;
     z-index: 2;
     right: 20px;
     bottom: 20px;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-  .cinematic .film-controls {
-    right: max(var(--gutter), (100% - 1560px) / 2);
-    bottom: calc(clamp(56px, 9svh, 120px) + 6px);
-  }
-  .chapters {
-    display: flex;
-    gap: 5px;
-  }
-  .chapters span {
-    background: #ffffff60;
-    height: 3px;
-    width: 34px;
-    border-radius: 3px;
-  }
-  .chapters [data-current='true'] {
-    background: var(--text);
-  }
-  .play {
     justify-content: center;
     width: 46px;
     height: 46px;
     border-radius: 50%;
+  }
+  .cinematic .play {
+    right: max(var(--gutter), (100% - 1560px) / 2);
+    bottom: calc(clamp(56px, 9svh, 120px) + 6px);
   }
   .play:hover {
     background: var(--surface);
@@ -493,11 +475,8 @@ export const Landing = styled.div`
       font-size: 15px;
       gap: 10px;
     }
-    .cinematic .film-controls {
+    .cinematic .play {
       bottom: 46px;
-    }
-    .chapters {
-      display: none;
     }
     .story dl {
       font-size: 14px;

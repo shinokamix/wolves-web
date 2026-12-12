@@ -33,7 +33,6 @@ export function Film({ scene }: { scene: Exclude<keyof typeof films, 'phone'> })
   const paused = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [chapter, setChapter] = useState(0);
   const cover = scene === 'cover';
   const [{ poster, src }] = useState(() =>
     cover && window.matchMedia('(max-width: 700px)').matches ? films.phone : films[scene],
@@ -91,24 +90,8 @@ export function Film({ scene }: { scene: Exclude<keyof typeof films, 'phone'> })
         onPlaying={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onError={() => setFailed(true)}
-        onTimeUpdate={
-          cover
-            ? (event) => {
-                const element = event.currentTarget;
-                if (element.duration)
-                  setChapter(Math.floor((4 * element.currentTime) / element.duration));
-              }
-            : undefined
-        }
       />
-      <div className="film-controls">
-        {cover && (
-          <div className="chapters" aria-hidden="true">
-            {[0, 1, 2, 3].map((index) => (
-              <span key={index} data-current={index === chapter} />
-            ))}
-          </div>
-        )}
+      {!cover && (
         <button
           type="button"
           className="glass play"
@@ -123,7 +106,7 @@ export function Film({ scene }: { scene: Exclude<keyof typeof films, 'phone'> })
         >
           {playing ? <Pause size={17} weight="fill" /> : <Play size={17} weight="fill" />}
         </button>
-      </div>
+      )}
     </>
   );
 }

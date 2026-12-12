@@ -503,7 +503,7 @@ export const Landing = styled.div`
     .cinematic .play {
       bottom: 46px;
     }
-    .story dl {
+    .steps {
       font-size: 14px;
     }
     .choices {

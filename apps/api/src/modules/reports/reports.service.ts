@@ -118,6 +118,38 @@ export async function upsertParsedReports(
   });
 }
 
+export async function groupArticleOperations(
+  db: AppDb,
+  shopId: string,
+  reportIds: string[],
+  metric: 'sales' | 'payout' | 'expenses' | ExpenseCategory,
+) {
+  const data = reportOperations.data;
+  const article = sql<string | null>`nullif(trim(${data}->>'article'), '')`;
+  const sales = sql`(${data}->>'salesKopecks')::bigint`;
+  const payout = sql`(${data}->>'payoutKopecks')::bigint`;
+  const amount =
+    metric === 'sales'
+      ? sales
+      : metric === 'payout'
+        ? payout
+        : metric === 'expenses'
+          ? sql`${sales} - ${payout}`
+          : sql`(${data}->'breakdown'->>${metric})::bigint`;
+  return db
+    .select({
+      reportId: reportOperations.reportId,
+      article,
+      entries: count(),
+      kopecks: sql<number>`sum(${amount})`.mapWith(Number),
+      reversals: sql<number>`sum(greatest(-${sales}, 0))`.mapWith(Number),
+    })
+    .from(reportOperations)
+    .innerJoin(reports, eq(reports.id, reportOperations.reportId))
+    .where(and(eq(reports.shopId, shopId), inArray(reports.id, reportIds)))
+    .groupBy(reportOperations.reportId, article);
+}
+
 export async function countExpenseOperations(
   db: AppDb,
   shopId: string,

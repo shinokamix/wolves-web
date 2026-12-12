@@ -49,7 +49,47 @@ const Chat = styled.section`
   }
   .welcome {
     margin-bottom: 24px;
+    overflow-y: auto;
     text-align: center;
+  }
+  details {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .brief {
+    width: min(720px, 100% - 32px);
+    margin: 12px auto;
+    padding: 10px 14px;
+    background: var(--subtle);
+    border-radius: var(--radius);
+    text-align: left;
+    max-height: 32%;
+    overflow-y: auto;
+    color: var(--text);
+  }
+  .brief p {
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .welcome .suggestions {
+    justify-content: center;
+  }
+  .suggestions button {
+    height: auto;
+    padding: 8px 12px;
+    white-space: normal;
+    line-height: 1.4;
   }
   h1 {
     font-size: clamp(23px, 4vw, 30px);
@@ -118,6 +158,17 @@ const Chat = styled.section`
     height: 100%;
     background: var(--muted);
   }
+  .bar[data-signed='true'] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .bar[data-signed='true'] div {
+    grid-column: 2;
+  }
+  .bar[data-signed='true'] div[data-negative='true'] {
+    grid-column: 1;
+    justify-self: end;
+  }
   [role='alert'] {
     color: var(--danger);
     font-size: 14px;
@@ -160,13 +211,44 @@ export function AgentChat({ shopId }: { shopId: string }) {
   if (chat.isError)
     return <Button onClick={() => void chat.refetch()}>Повторить загрузку диалога</Button>;
   const empty = !turns?.length && !ask.isPending;
+  const { brief, aiEnabled } = chat.data;
+  const summary = brief && (
+    <details className="brief" open={empty}>
+      <summary>Сводка · {brief.label}</summary>
+      <p>{brief.text}</p>
+    </details>
+  );
+  const suggestions = (questions: string[]) =>
+    aiEnabled &&
+    !ask.isPending && (
+      <div className="suggestions">
+        {questions.map((question) => (
+          <Button
+            key={question}
+            variant="secondary"
+            onClick={() => {
+              pinned.current = true;
+              ask.mutate(question);
+            }}
+          >
+            {question}
+          </Button>
+        ))}
+      </div>
+    );
   return (
     <Chat aria-label="AI-аналитик" data-slot="agent-chat" data-empty={empty}>
+      {!empty && summary}
       {empty ? (
         <div className="welcome">
           <Sparkle size={32} weight="duotone" />
           <h1>Что разберём сегодня?</h1>
-          <p className="muted">Продажи, выплаты и расходы по отчётам Wildberries</p>
+          {summary}
+          {suggestions([
+            'Что проверить в последнем отчёте?',
+            'Разбери расходы по статьям',
+            'Покажи продажи по артикулам',
+          ])}
         </div>
       ) : (
         <div className="history">
@@ -174,6 +256,7 @@ export function AgentChat({ shopId }: { shopId: string }) {
             <div className="messages">
               {turns?.map((turn) => {
                 const max = Math.max(1, ...turn.rows.map((row) => Math.abs(row.kopecks)));
+                const signed = turn.rows.some((row) => row.kopecks < 0);
                 return (
                   <article key={turn.id} id={`turn-${turn.id}`}>
                     <p className="question">{turn.question}</p>
@@ -190,13 +273,30 @@ export function AgentChat({ shopId }: { shopId: string }) {
                               {row.label}
                               <span>{formatRubExact(row.kopecks)}</span>
                             </div>
-                            <div className="bar" aria-hidden="true">
-                              <div style={{ width: `${(Math.abs(row.kopecks) / max) * 100}%` }} />
+                            <div className="bar" data-signed={signed} aria-hidden="true">
+                              <div
+                                data-negative={row.kopecks < 0}
+                                style={{ width: `${(Math.abs(row.kopecks) / max) * 100}%` }}
+                              />
                             </div>
                           </React.Fragment>
                         ))}
                       </div>
                     )}
+                    {!!turn.sources?.length && (
+                      <details>
+                        <summary>Отчёты и расчёт · {turn.sources.length}</summary>
+                        <p>
+                          Продажи учитывают возвраты. Выплата — продажи за вычетом расходов WB с
+                          корректировками, не чистая прибыль.
+                        </p>
+                        {turn.sources.map((source) => (
+                          <p key={source}>{source}</p>
+                        ))}
+                      </details>
+                    )}
+                    {turn === turns.at(-1) &&
+                      suggestions(turn.suggestions ?? ['Что проверить в последнем отчёте?'])}
                   </article>
                 );
               })}

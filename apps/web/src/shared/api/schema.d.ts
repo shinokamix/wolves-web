@@ -836,8 +836,14 @@ export interface paths {
                                     label: string;
                                     kopecks: number;
                                 }[];
+                                sources?: string[];
+                                suggestions?: string[];
                             }[];
                             aiEnabled: boolean;
+                            brief: {
+                                label: string;
+                                text: string;
+                            } | null;
                         };
                     };
                 };
@@ -873,6 +879,8 @@ export interface paths {
                                 label: string;
                                 kopecks: number;
                             }[];
+                            sources?: string[];
+                            suggestions?: string[];
                         };
                     };
                 };

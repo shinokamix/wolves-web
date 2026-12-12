@@ -29,7 +29,7 @@ const checks = {
     'Раскройте удержания в обзоре и разделите их по основаниям. Не все удержания связаны с рекламой.',
   adjustments: 'Сверьте корректировки и компенсации с исходными операциями и датами начисления.',
 };
-const labels = {
+export const labels = {
   ...fees,
   sales: 'Продажи',
   payout: 'К выплате',
@@ -38,19 +38,20 @@ const labels = {
 };
 const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
 const dates = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeZone: 'UTC' });
-const rub = (amount: number) => money.format(amount / 100).replace('-', '−');
+export const rub = (amount: number) => money.format(amount / 100).replace('-', '−');
+const percent = new Intl.NumberFormat('ru-RU', { style: 'percent', maximumFractionDigits: 1 });
 
-type Facts = {
+export type Facts = {
+  focus?: keyof typeof labels;
   context: string;
   detail?: string;
-  values: Record<string, string>;
   warning: string;
   rows: Turn['rows'];
 };
 
-const message = (context: string): Facts => ({ context, values: {}, rows: [], warning: '' });
+const message = (context: string): Facts => ({ context, rows: [], warning: '' });
 
-function total(batch: ReportSummaryDto[], key: keyof typeof labels) {
+export function total(batch: ReportSummaryDto[], key: keyof typeof labels) {
   return batch.reduce((sum, item) => {
     if (key === 'sales') return sum + item.salesKopecks;
     if (key === 'summary' || key === 'payout') return sum + item.payoutKopecks;
@@ -90,12 +91,40 @@ async function operationEvidence(
   return `${comparison}\nПри прежней средней стоимости дополнительные операции дали бы ${rub(volume)} роста. Остальные ${rub(cost)} связаны с ростом средней суммы.`;
 }
 
-type Period = [string, ReportSummaryDto[]];
+export type Period = [string, ReportSummaryDto[]];
+
+function expenseShare(items: ReportSummaryDto[]) {
+  const sales = total(items, 'sales');
+  const expenses = total(items, 'expenses');
+  return sales > 0 && expenses >= 0
+    ? `На расходы WB приходится ${percent.format(expenses / sales)} продаж за вычетом возвратов.`
+    : '';
+}
 
 const direction = (amount: number) =>
   amount > 0 ? 'рост' : amount < 0 ? 'снижение' : 'без изменений';
-const difference = (amount: number) =>
+export const difference = (amount: number) =>
   amount ? `${direction(amount)} на ${rub(Math.abs(amount))}` : 'без изменений';
+
+export function operationWarning(items: ReportSummaryDto[]) {
+  return items.some((report) => report.unclassifiedCount)
+    ? 'Есть нераспознанные операции. Проверьте их в обзоре.'
+    : '';
+}
+
+export function largestStep(rows: Turn['rows']) {
+  let largest = 0;
+  let step = '';
+  for (const [index, row] of rows.entries()) {
+    const prior = rows[index - 1];
+    if (!prior) continue;
+    const delta = row.kopecks - prior.kopecks;
+    if (Math.abs(delta) <= Math.abs(largest)) continue;
+    largest = delta;
+    step = `Наибольшее изменение между соседними периодами (${prior.label} → ${row.label}): ${difference(delta)}.`;
+  }
+  return step || 'Показатель одинаков во всех периодах.';
+}
 
 async function review(
   metric: keyof typeof labels,
@@ -110,9 +139,22 @@ async function review(
   const target = metric === 'summary' ? 'payout' : metric;
   const change = (key: keyof typeof labels) => total(after, key) - total(before, key);
   const delta = change(target);
-  let context = `${labels[target]}: ${previous ? direction(delta) : 'нет предыдущего периода для сравнения'}.`;
+  let context = `${labels[target]}: ${previous ? direction(delta) : 'расчёт за выбранный период без сравнения'}.`;
   let figures = `${scope}. ${labels[target]}: ${rub(total(after, target))}.`;
-  if (previous) figures += ` По сравнению с периодом ${previous[0]} — ${difference(delta)}.`;
+  if (previous) {
+    const base = total(before, target);
+    const relative = base > 0 && delta ? ` (${percent.format(Math.abs(delta) / base)})` : '';
+    figures += ` За ${previous[0]} было ${rub(base)}. Итог: ${difference(delta)}${relative}.`;
+  }
+  if (target === 'payout' || target === 'expenses' || target === 'sales') {
+    if (!previous || target !== 'payout') {
+      if (target !== 'sales') figures += ` Продажи: ${rub(total(after, 'sales'))}.`;
+      if (target !== 'expenses') figures += ` Расходы WB: ${rub(total(after, 'expenses'))}.`;
+      if (target !== 'payout') figures += ` К выплате: ${rub(total(after, 'payout'))}.`;
+    }
+    const share = expenseShare(after);
+    if (share) figures += ` ${share}`;
+  }
   if (target === 'payout' && previous) {
     const sales = change('sales');
     const costs = change('expenses');
@@ -127,15 +169,13 @@ async function review(
     if (Math.abs(costs) < Math.abs(sales)) context += ' Главный фактор — изменение продаж.';
     figures += ` Продажи: ${difference(sales)}. Расходы WB: ${difference(costs)}.`;
   }
-  const warning = batch.some((report) => report.unclassifiedCount)
-    ? 'Есть нераспознанные операции. Проверьте их в обзоре.'
-    : '';
+  const warning = operationWarning(batch);
   const rows = [previous, current].flatMap((group) =>
     group ? [{ label: group[0], kopecks: total(group[1], target) }] : [],
   );
   const result = (detail: string): Facts => ({
+    focus: target,
     context,
-    values: {},
     rows,
     warning,
     detail: `${figures}\n\n${detail}`,
@@ -149,43 +189,36 @@ async function review(
       'Для разбора по статьям не хватает детализации. Загрузите полные отчёты в обзоре.',
     );
   const focus = feeKeys.find((key) => key === target);
-  const increases = feeKeys
-    .filter((key) => change(key) > 0)
-    .toSorted((left, right) => change(right) - change(left));
-  const category = focus ?? increases[0];
+  const drivers = feeKeys
+    .filter((key) => (previous ? change(key) !== 0 : change(key) > 0))
+    .toSorted((left, right) => Math.abs(change(right)) - Math.abs(change(left)));
+  const category = focus ?? drivers[0];
   if (!category)
     return result(
-      previous ? 'Роста ни по одной статье расходов нет.' : 'Положительных расходов в отчёте нет.',
+      previous
+        ? 'Суммы по статьям расходов не изменились.'
+        : 'Положительных расходов в отчёте нет.',
     );
   if (!focus)
-    context += ` ${previous ? 'Самый большой рост расходов' : 'Самая крупная статья расходов'}: ${fees[category]}.`;
-  const drivers = focus
+    context += previous
+      ? ` Самое заметное изменение расходов: ${fees[category]} — ${direction(change(category))}.`
+      : ` Самая крупная статья расходов: ${fees[category]}.`;
+  const breakdown = focus
     ? ''
-    : increases
+    : drivers
         .slice(0, 2)
-        .map((key) => `${fees[key]}: ${previous ? '+' : ''}${rub(change(key))}`)
+        .map((key) => `${fees[key]}: ${previous ? difference(change(key)) : rub(change(key))}`)
         .join('; ');
   const evidence = await operationEvidence(category, before, after, stats);
-  const detail = [drivers && `${drivers}.`, evidence, checks[category]]
+  const detail = [breakdown && `${breakdown}.`, evidence, `Что проверить: ${checks[category]}`]
     .filter(Boolean)
     .join('\n\n');
-  return result(detail);
+  const salesLead =
+    target === 'payout' && previous && Math.abs(change('sales')) > Math.abs(change('expenses'));
+  return { ...result(detail), focus: salesLead ? 'sales' : category };
 }
 
-export async function analyze(
-  { metric, period, goal }: Plan,
-  reports: ReportSummaryDto[],
-  stats: ExpenseStats,
-): Promise<Facts> {
-  if (metric === 'conversation') return message('Разговорное сообщение. Не делай расчётов.');
-  if (metric === 'profit')
-    return message(
-      'Выплата WB — не чистая прибыль. Для расчёта не хватает себестоимости, налогов и других расходов. Могу показать сумму к выплате.',
-    );
-  if (metric === 'unsupported')
-    return message(
-      'Могу разобрать продажи, выплаты и расходы WB за все периоды, последний или предыдущий, а также сравнить динамику. Попробуйте уточнить вопрос.',
-    );
+export function groupPeriods(reports: ReportSummaryDto[]): Period[] {
   const periods = new Map<string, ReportSummaryDto[]>();
   for (const report of reports) {
     const label = dates
@@ -195,28 +228,79 @@ export async function analyze(
     group.push(report);
     periods.set(label, group);
   }
-  const groups = [...periods];
-  if (goal === 'improve' || goal === 'explain') {
-    const index = period === 'previous' ? 1 : 0;
-    const current = groups[index];
-    if (!current) return message('Нет данных за запрошенный период.');
+  return [...periods];
+}
+
+const duration = (report: ReportSummaryDto) =>
+  Date.parse(report.periodEnd) - Date.parse(report.periodStart);
+
+export function shopBrief(reports: ReportSummaryDto[]) {
+  const [latest, previous, ...older] = groupPeriods(reports);
+  if (!latest) return null;
+  const [label, items] = latest;
+  const lines = [`К выплате: ${rub(total(items, 'payout'))}.`, expenseShare(items)];
+  if (previous) {
+    const change = (key: keyof typeof labels) => total(items, key) - total(previous[1], key);
+    lines.push(
+      `Сравнение с периодом ${previous[0]}: продажи — ${difference(change('sales'))}, расходы WB — ${difference(change('expenses'))}, выплата — ${difference(change('payout'))}.`,
+    );
+    if ([...items, ...previous[1]].every((report) => report.breakdown)) {
+      const top = feeKeys.toSorted(
+        (left, right) => Math.abs(change(right)) - Math.abs(change(left)),
+      )[0];
+      if (top && change(top))
+        lines.push(`Самое заметное изменение расходов: ${fees[top]} — ${difference(change(top))}.`);
+    }
+    const baseline = [previous, ...older].slice(0, 3);
+    const first = items[0];
+    if (
+      first &&
+      baseline.length === 3 &&
+      baseline.every(([, batch]) => batch.every((report) => duration(report) === duration(first)))
+    ) {
+      const high = Math.max(...baseline.map(([, batch]) => total(batch, 'expenses')));
+      if (total(items, 'expenses') > high)
+        lines.push(
+          `Расходы выше максимума трёх предыдущих периодов на ${rub(total(items, 'expenses') - high)}.`,
+        );
+    }
+  }
+  if ([...items, ...(previous?.[1] ?? [])].some((report) => report.unclassifiedCount))
+    lines.push('Есть нераспознанные операции. Сверьте их в обзоре.');
+  return { label, text: lines.filter(Boolean).join('\n') };
+}
+
+export function selectPeriods({ period, goal }: Plan, groups: Period[]) {
+  if (period === 'all' || period === 'trend') return groups;
+  const start = period === 'previous' ? 1 : 0;
+  const compare = period === 'compare' || goal !== 'answer';
+  return groups.slice(start, start + (compare ? 2 : 1));
+}
+
+export async function analyze(
+  { metric, period, goal }: Plan,
+  selected: Period[],
+  stats: ExpenseStats,
+): Promise<Facts> {
+  if (metric === 'conversation') return message('Разговорное сообщение. Не делай расчётов.');
+  if (metric === 'profit')
+    return message(
+      'Выплата WB — не чистая прибыль. Для расчёта не хватает себестоимости, налогов и других расходов. Могу показать сумму к выплате.',
+    );
+  if (metric === 'unsupported')
+    return message(
+      'Могу сравнить периоды, разобрать расходы, продажи и возвраты по артикулам. Например: «Какие товары сильнее всего повлияли на изменение выплат?»',
+    );
+  if (!selected.length || (selected.length < 2 && period === 'compare'))
+    return message('Для сравнения нужен ещё один отчёт за другой период.');
+  if (goal !== 'answer' && (period === 'latest' || period === 'previous') && selected[0]) {
     if (
       Object.hasOwn(fees, metric) &&
-      groups.slice(index, index + 2).some(([, items]) => items.some((item) => !item.breakdown))
+      selected.some(([, items]) => items.some((item) => !item.breakdown))
     )
       return message('Нет детализации для расчёта этой статьи.');
-    return review(metric, current, groups[index + 1], stats);
+    return review(metric, selected[0], selected[1], stats);
   }
-  if (groups.length < 2 && (period === 'previous' || period === 'compare'))
-    return message('Для сравнения нужен ещё один отчёт за другой период.');
-  const selected =
-    period === 'previous'
-      ? groups.slice(1, 2)
-      : period === 'latest'
-        ? groups.slice(0, 1)
-        : period === 'compare'
-          ? groups.slice(0, 2)
-          : groups;
   const items = selected.flatMap(([, group]) => group);
   if (
     metric !== 'sales' &&
@@ -228,81 +312,62 @@ export async function analyze(
       'В отчётах нет полной детализации расходов. Загрузите файлы заново на странице обзора.',
     );
   const scope = selected.length === 1 && selected[0] ? selected[0][0] : 'все загруженные периоды';
-  const warning = items.some((item) => item.unclassifiedCount)
-    ? ' Есть нераспознанные операции — проверьте отчёты.'
-    : '';
+  const warning = operationWarning(items);
+  if (period === 'all' && goal !== 'answer')
+    return review(metric, [scope, items], undefined, stats);
   if (period === 'trend' || period === 'compare') {
     const rows = selected
       .toReversed()
       .map(([label, group]) => ({ label, kopecks: total(group, metric) }));
     const first = rows[0];
-    const last = rows.at(-1);
-    if (!first || !last) return message('Нет отчётов за выбранный период.');
+    const current = selected[0];
+    if (!first || !current) return message('Нет отчётов за выбранный период.');
     if (rows.length === 1)
       return {
-        context: `Есть только один период [период]. ${labels[metric]}: [сумма]. Динамику оценить нельзя.`,
-        values: { '[период]': first.label, '[сумма]': rub(first.kopecks) },
+        context: `Есть только один период: ${first.label}. ${labels[metric]}: ${rub(first.kopecks)}. Динамику оценить нельзя.`,
         rows,
         warning,
       };
-    const delta = last.kopecks - first.kopecks;
-    const change =
-      delta === 0 ? 'без изменений' : `${delta > 0 ? 'рост' : 'снижение'} на [разница]`;
-    const values: Record<string, string> = {
-      '[было]': `${rub(first.kopecks)} (${first.label})`,
-      '[стало]': `${rub(last.kopecks)} (${last.label})`,
-    };
-    if (delta) values['[разница]'] = rub(Math.abs(delta));
-    return {
-      context: `Показатель: ${labels[metric]}. Изменение с [было] до [стало], ${change}. Все метки — суммы, не даты. Ответь одним предложением.`,
-      values,
-      rows,
-      warning,
-    };
+    const result = await review(metric, current, selected.at(-1), stats);
+    if (rows.length > 2) {
+      const varied = rows.some((row) => row.kopecks !== first.kopecks);
+      result.context += varied
+        ? ' Сравнение относится к началу и концу ряда. Между ними показатель менялся.'
+        : ' Показатель одинаков во всех периодах.';
+      result.detail += `\n\n${largestStep(rows)}`;
+    }
+    return { ...result, rows, warning };
   }
-  if (metric === 'expenses') {
-    const rows = feeKeys
-      .map((key) => ({ label: fees[key], kopecks: total(items, key) }))
-      .filter((row) => row.kopecks !== 0)
-      .toSorted((first, second) => second.kopecks - first.kopecks);
-    const top = rows[0];
-    const values: Record<string, string> = {
-      '[период]': scope,
-      '[расходы]': rub(total(items, 'expenses')),
-    };
-    const biggest = top && top.kopecks > 0 ? `Крупнейшая статья — ${top.label}: [максимум].` : '';
-    if (top && top.kopecks > 0) values['[максимум]'] = rub(top.kopecks);
-    return {
-      context: `За [период] расходы WB с корректировками: [расходы]. ${biggest}`,
-      values,
-      rows,
-      warning,
-    };
-  }
-  const rows =
-    metric === 'summary'
-      ? (['sales', 'expenses', 'payout'] as const).map((key) => ({
-          label: labels[key],
-          kopecks: total(items, key),
-        }))
+  if (metric === 'expenses' || metric === 'summary') {
+    const categories = items.every((item) => item.breakdown)
+      ? feeKeys
+          .filter((key) => total(items, key) !== 0)
+          .toSorted((left, right) => total(items, right) - total(items, left))
       : [];
-  if (metric === 'summary')
+    const top = categories[0];
+    const details = [expenseShare(items)];
+    if (top && total(items, top) > 0) {
+      details.push(
+        `Крупнейшая статья — ${fees[top]}: ${rub(total(items, top))}.`,
+        `Что проверить: ${checks[top]}`,
+      );
+    }
+    const keys = metric === 'summary' ? (['sales', 'expenses', 'payout'] as const) : categories;
+    const expenses = rub(total(items, 'expenses'));
     return {
       context:
-        'Отчёт за [период]. Продажи за вычетом возвратов: [продажи]. Расходы WB: [расходы]. Начислено к выплате: [выплата].',
-      values: {
-        '[период]': scope,
-        '[продажи]': rub(total(items, 'sales')),
-        '[расходы]': rub(total(items, 'expenses')),
-        '[выплата]': rub(total(items, 'payout')),
-      },
-      rows,
+        metric === 'summary'
+          ? `Отчёт за ${scope}. Продажи за вычетом возвратов: ${rub(total(items, 'sales'))}. Расходы WB: ${expenses}. Начислено к выплате: ${rub(total(items, 'payout'))}.`
+          : `За ${scope} расходы WB с корректировками: ${expenses}.`,
+      detail: details.filter(Boolean).join('\n\n'),
+      rows: keys.map((key) => ({ label: labels[key], kopecks: total(items, key) })),
       warning,
     };
+  }
+  const kopecks = total(items, metric);
   return {
-    context: `За [период] показатель «${labels[metric]}»: [сумма].`,
-    values: { '[период]': scope, '[сумма]': rub(total(items, metric)) },
-    rows: [{ label: scope, kopecks: total(items, metric) }],
+    context: `${labels[metric]} за ${scope}: ${rub(kopecks)}.`,
+    rows: [{ label: scope, kopecks }],
     warning,
   };
 }

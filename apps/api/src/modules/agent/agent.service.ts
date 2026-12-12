@@ -1,10 +1,34 @@
 import { readFileSync } from 'node:fs';
 import { Agent } from 'node:https';
+import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { GigaChat } from 'langchain-gigachat';
 import { z } from 'zod';
 import type { ReportSummaryDto } from '../reports/index.js';
 import { planSchema, type Plan } from './agent.schema.js';
-import { analyze, type ExpenseStats } from './agent.analysis.js';
+import {
+  analyze,
+  groupPeriods,
+  labels,
+  operationWarning,
+  rub,
+  selectPeriods,
+  type ExpenseStats,
+  type Facts,
+  type Period,
+} from './agent.analysis.js';
+import { inspectArticles, type ArticleStats } from './agent.articles.js';
+
+const Research = Annotation.Root({
+  question: Annotation<string>(),
+  history: Annotation<Plan[]>(),
+  reports: Annotation<ReportSummaryDto[]>(),
+  stats: Annotation<ExpenseStats>(),
+  articles: Annotation<ArticleStats>(),
+  plan: Annotation<Plan>(),
+  periods: Annotation<Period[]>(),
+  facts: Annotation<Facts>(),
+  answer: Annotation<string>(),
+});
 
 export class AnalystError extends Error {
   constructor(public reason: 'timeout' | 'provider' | 'format') {
@@ -53,7 +77,7 @@ export function createAnalyst() {
       ca: readFileSync(new URL('../../certs/russian-trusted-root-ca.pem', import.meta.url)),
     }),
     maxRetries: 0,
-    maxTokens: 400,
+    maxTokens: 700,
     temperature: 0.2,
     timeout: 25,
   });
@@ -74,79 +98,135 @@ export function createAnalyst() {
           enum: planSchema.shape.goal.options,
           description: 'answer для фактов, explain для причин, improve для рекомендаций',
         },
+        view: { type: 'string', enum: planSchema.shape.view.options, description: 'Вид разбора' },
+        article: { type: 'string', description: 'Точный артикул из вопроса для article' },
       },
-      required: ['metric', 'period', 'goal'],
+      required: ['metric', 'period', 'goal', 'view'],
     },
   });
-  return async (
-    question: string,
-    history: Plan[],
-    reports: ReportSummaryDto[],
-    stats: ExpenseStats,
-  ) => {
+  async function planRequest({ question, history, reports }: typeof Research.State) {
     const previous = history.find(
       (turn) => turn.metric !== 'conversation' && turn.metric !== 'unsupported',
     );
+    const context = previous && {
+      metric: previous.metric,
+      period: previous.period,
+      goal: previous.goal,
+      focus: previous.focus,
+    };
     const result = await planner.invoke([
       [
         'system',
-        `Выбери показатель и цель нового вопроса. «Что улучшить?», «что проверить?», советы, выводы — improve. «Почему?», причины изменений — explain. Иначе answer. Не наследуй цель.
-Отчёт: summary, начисление: payout, прибыль: profit, расходы: expenses. Приветствие, тест, возможности: conversation. Недоступные даты, артикулы, прогнозы и постороннее: unsupported. Без показателя для советов или причин — summary, для уточнения учитывай контекст.
-За неделю latest, предыдущая previous, сравнение compare, динамика trend. Без периода для советов и причин latest, иначе all. Для продолжения используй прошлый показатель и период: ${previous ? JSON.stringify({ metric: previous.metric, period: previous.period }) : 'нет'}.`,
+        `Выбери показатель и цель нового вопроса. «Что улучшить?», «что проверить?», советы, выводы, подробный разбор, оценка магазина и поиск проблем — improve. «Почему?», причины изменений — explain. Иначе answer. Не наследуй цель.
+Отчёт: summary, начисление: payout, прибыль: profit, расходы: expenses. Приветствие, тест, возможности: conversation. Недоступные даты, прогнозы и постороннее: unsupported. Без показателя для советов или причин — summary, для уточнения учитывай контекст.
+Вид: overview по умолчанию, articles для разбора по товарам, article для конкретного артикула (скопируй код дословно), returns для возвратов и сторно продаж с metric sales. Исключения товаров и гипотетические пересчёты — unsupported.
+За неделю latest, предыдущая previous, сравнение compare, динамика trend. Без периода для советов и причин latest, иначе all. При уточнении сохрани показатель и период, для найденной статьи используй focus. Для продолжения сравнения последнего периода с предыдущим выбери compare. Прошлый расчёт: ${JSON.stringify(context ?? null)}.`,
       ],
       ['human', question],
     ]);
     const parsed = planSchema.safeParse(result);
     if (!parsed.success) throw new AnalystError('format');
-    const plan = parsed.data;
-    const facts = await analyze(plan, reports, stats);
-    const keys = Object.keys(facts.values);
-    if (plan.metric !== 'conversation' && !facts.detail && !keys.length)
-      return { plan, answer: facts.context, rows: facts.rows };
-    const request = facts.detail
-      ? 'Сформулируй только главный вывод о суммах и динамике. Проверки и рекомендации уже подготовлены отдельно. Не добавляй советов, предположений или иных причин.'
-      : 'Объясни результат продавцу, сохрани смысл и соответствие меток показателям.';
-    const prompt = `Ты Wolves, аналитик продавца Wildberries. Ответь кратко по-русски без Markdown, только по расчёту. Не запрашивай данные. Не выдумывай причин. Выплата — начисление, не прибыль и не поступление в банк.
-Сохрани каждую метку в квадратных скобках дословно. Сервер подставит даты и суммы с валютой. Не пиши цифры и валюту сам.`;
-    for (const instruction of [
-      'Ответь на вопрос.',
-      'Перефразируй только расчёт, не пропускай ни одной метки.',
-    ]) {
-      const response =
-        plan.metric === 'conversation'
-          ? await model.invoke([
-              [
-                'system',
-                `Ты Wolves, аналитик продавца Wildberries. Ответь кратко по-русски, без Markdown, цифр и нумерации. На приветствие или проверку связи ответь одной фразой. Если спрашивают о возможностях, приведи пару примеров вопросов о загруженных отчётах: сравнение продаж и выплат за два последних периода, разбор роста расходов по статьям, график динамики по запросу. Не утверждай ничего о результатах магазина и не обещай действий вне этих возможностей.`,
-              ],
-              ['human', question],
-            ])
-          : await model.invoke([
-              ['system', prompt],
-              [
-                'human',
-                `${request}\nГотовый расчёт: ${facts.context}\n${instruction} Обязательные метки: ${keys.join(', ') || 'нет'}.`,
-              ],
-            ]);
-      const text =
-        plan.metric === 'conversation'
-          ? response.text.trim().replace(/^\d+[.)][ \t]+/gmu, '• ')
-          : response.text.trim();
-      const markers: string[] = text.match(/\[[^\]]+\]/gu) ?? [];
-      if (
-        !text ||
-        /[\d₽]/u.test(text) ||
-        markers.length !== keys.length ||
-        keys.some((key) => !markers.includes(key))
-      )
-        continue;
-      const answer = text.replace(/\[[^\]]+\]/gu, (key) => facts.values[key] ?? '');
-      return {
-        plan,
-        answer: [answer, facts.detail, facts.warning.trim()].filter(Boolean).join('\n\n'),
-        rows: facts.rows,
-      };
+    const plan: Plan = parsed.data;
+    if (plan.view === 'returns') plan.metric = 'sales';
+    if (plan.view === 'article' && (!plan.article || !question.includes(plan.article)))
+      delete plan.article;
+    return { plan, periods: selectPeriods(plan, groupPeriods(reports)) };
+  }
+
+  async function calculate({ plan, periods, stats }: typeof Research.State) {
+    const facts = await analyze(plan, periods, stats);
+    return {
+      facts,
+      plan: { ...plan, focus: facts.focus },
+    };
+  }
+
+  async function products({ plan, periods, articles, facts }: typeof Research.State) {
+    const findings = await inspectArticles(plan, periods, articles);
+    return {
+      plan: plan.view === 'overview' ? plan : { ...plan, focus: plan.metric },
+      facts:
+        plan.view === 'overview'
+          ? { ...facts, detail: [facts.detail, findings.text].join('\n\n') }
+          : {
+              context: findings.text,
+              rows: findings.rows,
+              warning: operationWarning(periods.flatMap(([, batch]) => batch)),
+            },
+    };
+  }
+
+  async function compose({ plan, facts, question }: typeof Research.State) {
+    const conversation = plan.metric === 'conversation';
+    let summary = facts.context;
+    if (conversation || facts.focus) {
+      const prompt = conversation
+        ? 'Ты Wolves, аналитик продавца Wildberries. На приветствие ответь одной фразой. О возможностях расскажи на примерах: сравнение продаж и выплат, разбор расходов, возвраты по артикулам. Не утверждай ничего о результатах магазина.'
+        : 'Ты Wolves, аналитик продавца Wildberries. Объясни главное изменение и связь показателей только по переданному расчёту. Не придумывай причины и прогнозы. Выплата — начисление, не прибыль. Суммы и проверки сервер добавит отдельно.';
+      const response = await model.invoke([
+        ['system', `${prompt} Пиши по-русски без Markdown, цифр, сумм и нумерации.`],
+        ['human', conversation ? question : facts.context],
+      ]);
+      const text = response.text.trim();
+      if (text && !/[\d₽]/u.test(text)) summary = text;
+      else if (conversation) throw new AnalystError('format');
     }
-    throw new AnalystError('format');
+    return { answer: [summary, facts.detail, facts.warning.trim()].filter(Boolean).join('\n\n') };
+  }
+
+  const graph = new StateGraph(Research)
+    .addNode('planRequest', planRequest)
+    .addNode('calculate', calculate)
+    .addNode('products', products)
+    .addNode('compose', compose)
+    .addEdge(START, 'planRequest')
+    .addConditionalEdges(
+      'planRequest',
+      ({ plan }) =>
+        plan.view !== 'overview' && Object.hasOwn(labels, plan.metric) ? 'products' : 'calculate',
+      ['products', 'calculate'],
+    )
+    .addConditionalEdges(
+      'calculate',
+      ({ plan, facts }) => (plan.goal !== 'answer' && facts.focus ? 'products' : 'compose'),
+      ['products', 'compose'],
+    )
+    .addEdge('products', 'compose')
+    .addEdge('compose', END)
+    .compile();
+
+  return async (
+    question: string,
+    history: Plan[],
+    reports: ReportSummaryDto[],
+    stats: ExpenseStats,
+    articles: ArticleStats,
+  ) => {
+    const { plan, answer, facts, periods } = await graph.invoke({
+      question,
+      history,
+      reports,
+      stats,
+      articles,
+    });
+    const sources = periods.flatMap(([label, batch]) =>
+      batch.map(
+        (report) =>
+          `WB №${report.externalReportId} · ${label} · строк: ${report.lineCount}\nПродажи: ${rub(report.salesKopecks)} · Расходы: ${rub(report.salesKopecks - report.payoutKopecks)} · К выплате: ${rub(report.payoutKopecks)}`,
+      ),
+    );
+    const suggestions: string[] = [];
+    if (plan.view === 'overview' && facts.rows.length && !(facts.focus && plan.goal !== 'answer'))
+      suggestions.push('Разбери этот показатель по артикулам');
+    suggestions.push(
+      plan.metric === 'sales' ? 'Покажи возвраты по товарам' : 'Сравни продажи за два периода',
+    );
+    return {
+      plan,
+      answer,
+      rows: facts.rows,
+      sources: facts.rows.length || plan.focus ? sources : [],
+      suggestions,
+    };
   };
 }

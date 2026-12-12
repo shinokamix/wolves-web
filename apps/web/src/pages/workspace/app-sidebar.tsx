@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from '@tanstack/react-router';
+import { BrandMark } from '@/shared/ui';
 import {
   Sidebar,
   SidebarContent,
@@ -25,7 +26,7 @@ export function AppSidebar({
   onSignOut: () => void;
 }) {
   const { setOpenMobile } = useSidebar();
-  const title = shopName ?? 'wolves-web';
+  const title = shopName ?? 'OpenFigures';
 
   return (
     <Sidebar>
@@ -43,7 +44,9 @@ export function AppSidebar({
                 />
               }
             >
-              <span className="brand-mark">W</span>
+              <span className="brand-mark">
+                <BrandMark size={23} />
+              </span>
               <span className="brand-meta">
                 <span className="brand-name">{title}</span>
                 <span className="brand-sub">{shopName ? 'Wildberries' : 'Финансы WB'}</span>

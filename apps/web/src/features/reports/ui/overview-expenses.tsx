@@ -148,7 +148,7 @@ export function OverviewExpenses({
 }: {
   reports: ReportSummary[];
   totals: ReportTotals;
-  onUpload: () => void;
+  onUpload?: () => void;
 }) {
   const complete = totals.missingReports === 0;
   const entries = expenseCategories.flatMap(({ category, label }) => {
@@ -175,7 +175,7 @@ export function OverviewExpenses({
           за товар. Отрицательные суммы увеличивают выплату.
         </Hint>
       </div>
-      {!complete && (
+      {!complete && onUpload && (
         <div className="empty-expenses">
           <span>Повторно загрузите отчёты без детализации</span>
           <Button variant="secondary" onClick={onUpload}>
@@ -187,29 +187,40 @@ export function OverviewExpenses({
         {expenses.map((entry) => {
           const outside = entry.category === 'unclassified';
           const amount = outside ? -entry.amount : entry.amount;
+          const row = (
+            <>
+              <span className="expense-top">
+                <span>
+                  {outside ? `Вне расчёта · ${totals.unclassifiedCount} опер.` : entry.label}
+                </span>
+                <span
+                  className={`expense-value${amount < 0 && !outside ? ' positive' : ''}`}
+                  title={formatRubExact(amount)}
+                >
+                  {formatRub(amount)}
+                  {onUpload && <CaretRight size={13} />}
+                </span>
+              </span>
+              {!outside && (
+                <span className="track">
+                  <span
+                    className="fill"
+                    style={{ width: `${(Math.abs(entry.amount) / largest) * 100}%` }}
+                  />
+                </span>
+              )}
+            </>
+          );
+          if (!onUpload)
+            return (
+              <div key={entry.category} className="expense">
+                {row}
+              </div>
+            );
           return (
             <Dialog.Root key={entry.category}>
               <Dialog.Trigger className={outside ? 'expense excluded' : 'expense'}>
-                <span className="expense-top">
-                  <span>
-                    {outside ? `Вне расчёта · ${totals.unclassifiedCount} опер.` : entry.label}
-                  </span>
-                  <span
-                    className={`expense-value${amount < 0 && !outside ? ' positive' : ''}`}
-                    title={formatRubExact(amount)}
-                  >
-                    {formatRub(amount)}
-                    <CaretRight size={13} />
-                  </span>
-                </span>
-                {!outside && (
-                  <span className="track">
-                    <span
-                      className="fill"
-                      style={{ width: `${(Math.abs(entry.amount) / largest) * 100}%` }}
-                    />
-                  </span>
-                )}
+                {row}
               </Dialog.Trigger>
               <Dialog.Portal>
                 <Backdrop />

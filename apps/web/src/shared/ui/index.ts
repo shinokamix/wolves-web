@@ -5,3 +5,5 @@ export { Hint } from './hint';
 export { Card } from './card';
 export { Badge } from './badge';
 export { SelectField } from './select-field';
+export { BrandMark } from './brand-mark';
+export { glassSurface } from './glass';

@@ -19,9 +19,11 @@ export const ExpensePanel = styled(Card)`
     background: transparent;
     text-align: left;
     color: var(--text);
+  }
+  button.expense {
     cursor: pointer;
   }
-  .expense:hover,
+  button.expense:hover,
   .expense[aria-expanded='true'] {
     background: var(--subtle);
   }

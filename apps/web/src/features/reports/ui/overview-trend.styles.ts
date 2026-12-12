@@ -12,7 +12,7 @@ export const TrendPanel = styled(Card)`
     background: var(--subtle);
   }
   .chart-metrics button {
-    height: 28px;
+    height: 34px;
     padding: 0 9px;
     font-size: 12px;
   }
@@ -55,6 +55,19 @@ export const TrendPanel = styled(Card)`
     canvas {
       max-width: 100%;
     }
+  }
+  @media (pointer: coarse) {
+    .chart-metrics button {
+      height: 40px;
+    }
+  }
+  canvas[role='slider'] {
+    cursor: default;
+    touch-action: pan-y pinch-zoom;
+  }
+  canvas[role='slider']:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
   }
   .chart-data {
     position: absolute;

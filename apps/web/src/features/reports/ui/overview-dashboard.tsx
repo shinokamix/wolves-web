@@ -3,9 +3,10 @@ import { CalendarBlank, CaretRight, TrendDown, TrendUp, UploadSimple } from '@ph
 import { formatRub, formatRubExact } from '@/shared/lib/format';
 import { Badge, Button, Card, Hint, SelectField } from '@/shared/ui';
 import type { ReportSummary } from '../api/use-reports';
+import { useReportSync } from '../api/use-report-sync';
 import { buildOverview, changePercent, formatPercent } from '../model/overview';
 import { ReportUploadCard } from './report-upload-card';
-import { ReportSyncCard, type SyncCardProps } from './report-sync-card';
+import { ReportSyncCard, SyncCaption, type SyncConnection } from './report-sync-card';
 import { ReportsTable } from './reports-table';
 import { OverviewExpenses } from './overview-expenses';
 import { OverviewTrend } from './overview-trend';
@@ -55,9 +56,14 @@ export function OverviewDashboard({
   reports,
   shopId,
   connection,
-}: { reports: ReportSummary[] } & Pick<SyncCardProps, 'connection' | 'shopId'>) {
+}: {
+  reports: ReportSummary[];
+  shopId: string;
+  connection: SyncConnection;
+}) {
   const [selection, setSelection] = useState('last4');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const sync = useReportSync(shopId, connection === 'connected');
   const {
     active,
     options,
@@ -72,13 +78,14 @@ export function OverviewDashboard({
   return (
     <Dashboard data-empty={!hasReports}>
       <div className="toolbar">
-        <div>
+        <div className="heading">
           <h1>Обзор</h1>
           {hasReports && (
-            <p className="caption">
-              {periodLabel}
-              {comparison && <span className="comparison">Сравнение с {comparison.label}</span>}
-            </p>
+            <div className="caption">
+              <span>{periodLabel}</span>
+              {connection === 'connected' && <SyncCaption query={sync.query} />}
+              {comparison && <p>Сравнение с {comparison.label}</p>}
+            </div>
           )}
         </div>
         {hasReports && (
@@ -93,18 +100,21 @@ export function OverviewDashboard({
                 items={options}
               />
             )}
-            <Button
-              variant="secondary"
-              className="upload-report"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <UploadSimple size={16} />
-              Загрузить XLSX
-            </Button>
+            <div className="report-actions">
+              <Button
+                variant="secondary"
+                aria-label="Загрузить XLSX"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <UploadSimple size={16} />
+                XLSX
+              </Button>
+              <ReportSyncCard compact connection={connection} state={sync} />
+            </div>
           </div>
         )}
       </div>
-      <ReportSyncCard compact={hasReports} shopId={shopId} connection={connection} />
+      {!hasReports && <ReportSyncCard connection={connection} state={sync} />}
       <ReportUploadCard compact={hasReports} fileInputRef={fileInputRef} />
       {hasReports && (
         <div className="metrics">

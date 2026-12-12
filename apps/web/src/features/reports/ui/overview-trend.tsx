@@ -77,29 +77,31 @@ export function OverviewTrend({
               aria-describedby="trend-data"
             />
           </div>
-          <table id="trend-data" className="chart-data">
-            <caption>Данные графика</caption>
-            <thead>
-              <tr>
-                <th>Период</th>
-                <th>Продажи</th>
-                <th>К выплате</th>
-                <th>Доля удержаний</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(comparison ? [...periods, ...comparison] : periods).map(
-                ({ key, start, end, totals }) => (
-                  <tr key={key}>
-                    <td>{formatDateRange(start, end)}</td>
-                    <td>{formatRubExact(totals.sales)}</td>
-                    <td>{formatRubExact(totals.payout)}</td>
-                    <td>{totals.rate === null ? '—' : formatPercent(totals.rate)}</td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
+          <div className="chart-data">
+            <table id="trend-data">
+              <caption>Данные графика</caption>
+              <thead>
+                <tr>
+                  <th>Период</th>
+                  <th>Продажи</th>
+                  <th>К выплате</th>
+                  <th>Доля удержаний</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(comparison ? [...periods, ...comparison] : periods).map(
+                  ({ key, start, end, totals }) => (
+                    <tr key={key}>
+                      <td>{formatDateRange(start, end)}</td>
+                      <td>{formatRubExact(totals.sales)}</td>
+                      <td>{formatRubExact(totals.payout)}</td>
+                      <td>{totals.rate === null ? '—' : formatPercent(totals.rate)}</td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
         </>
       ) : (
         <div className="chart-empty" role="status">

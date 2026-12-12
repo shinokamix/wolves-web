@@ -37,8 +37,12 @@ export const Dashboard = styled.div`
     font-size: 13px;
     margin-top: 6px;
   }
-  .comparison::before {
+  .heading .caption > :nth-child(2):not(p)::before {
     content: ' · ';
+    color: var(--muted);
+  }
+  .heading [role='alert'] {
+    color: var(--danger);
   }
   .toolbar,
   .section-head {
@@ -48,10 +52,15 @@ export const Dashboard = styled.div`
     gap: 16px;
     flex-wrap: wrap;
   }
-  .actions {
+  .actions,
+  .report-actions {
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  .toolbar .actions {
+    flex-wrap: wrap;
+    max-width: 100%;
   }
   .period-select {
     min-width: 196px;
@@ -171,6 +180,41 @@ export const Dashboard = styled.div`
     }
   }
   @container overview (max-width: 600px) {
+    .toolbar {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px 12px;
+    }
+    .heading,
+    .toolbar .actions {
+      display: contents;
+    }
+    .toolbar h1 {
+      font-size: 24px;
+    }
+    .toolbar .caption {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 12px;
+    }
+    .period-select {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      min-width: 0;
+      font-size: 12px;
+    }
+    .report-actions {
+      grid-column: 1/-1;
+      margin-top: 8px;
+    }
+    .report-actions > [data-variant='primary'] {
+      flex: 1;
+    }
+    .report-actions > :is(button, a) {
+      padding: 0 10px;
+      font-size: 12px;
+    }
     .metrics {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
@@ -214,12 +258,6 @@ export const Dashboard = styled.div`
       margin: 0;
       font-size: 11px;
     }
-    .comparison {
-      display: block;
-    }
-    .comparison::before {
-      content: none;
-    }
 
     .panel {
       padding: 20px;
@@ -229,24 +267,13 @@ export const Dashboard = styled.div`
       flex-wrap: wrap;
     }
   }
-  @media (max-width: 600px) {
-    gap: 20px;
-    h1 {
-      font-size: 24px;
+  @container overview (max-width: 345px) {
+    .report-actions > :is(button, a) {
+      gap: 5px;
+      padding: 0 8px;
     }
-    .toolbar {
-      align-items: flex-start;
-    }
-    .toolbar .actions:has(.period-select) {
-      width: 100%;
-    }
-    .period-select {
-      flex: 1;
-      min-width: 0;
-    }
-    .upload-report {
-      padding: 0 10px;
-      font-size: 12px;
+    .report-actions > [data-variant='primary'] svg {
+      display: none;
     }
   }
 `;

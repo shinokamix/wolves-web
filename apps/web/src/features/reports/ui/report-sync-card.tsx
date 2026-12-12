@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import styled from '@emotion/styled';
+import { Popover } from '@base-ui/react/popover';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowsClockwise,
@@ -11,24 +12,36 @@ import {
 } from '@phosphor-icons/react';
 import { formatDateRange, formatRubExact } from '@/shared/lib/format';
 import { Button, Card, SelectField, TextField } from '@/shared/ui';
-import { useReportSync, type SyncStatus } from '../api/use-report-sync';
+import type { useReportSync, SyncStatus } from '../api/use-report-sync';
 import { customWeeks, recentWeeks } from '../model/sync-period';
 
-export type SyncCardProps = {
-  shopId: string;
-  connection: 'connected' | 'missing' | 'invalid';
-  compact: boolean;
+export type SyncConnection = 'connected' | 'missing' | 'invalid';
+type SyncState = ReturnType<typeof useReportSync>;
+type SyncCardProps = {
+  state: SyncState;
+  connection: SyncConnection;
+  compact?: boolean;
 };
 
 const Panel = styled(Card)`
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  padding: 16px 20px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
   font-size: 13px;
+  h2,
+  p {
+    margin: 0;
+  }
+  &[data-empty='false'] {
+    width: min(360px, calc(100vw - 32px));
+    max-height: var(--available-height);
+    overflow-y: auto;
+    align-items: stretch;
+    border-radius: var(--radius);
+  }
   .summary {
-    flex: 1 1 270px;
     min-width: 0;
   }
   .headline,
@@ -65,7 +78,7 @@ const Panel = styled(Card)`
     font-weight: 600;
     font-size: 18px;
     color: var(--text);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
   .period {
     flex-direction: column;
@@ -83,7 +96,6 @@ const Panel = styled(Card)`
     display: none;
   }
   .footnote {
-    flex-basis: 100%;
     font-size: 12px;
     color: var(--muted);
   }
@@ -92,12 +104,18 @@ const Panel = styled(Card)`
     color: var(--danger);
   }
   .controls {
-    max-width: 100%;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .period {
+    width: 100%;
+  }
+  .dates input {
+    min-width: 0;
   }
   &[data-empty='true'] {
-    flex-direction: column;
     justify-content: center;
-    flex-wrap: nowrap;
     text-align: center;
     padding: 28px 20px;
     .headline {
@@ -106,39 +124,13 @@ const Panel = styled(Card)`
     }
     .summary,
     .footnote {
-      flex: 0 1 auto;
       max-width: 390px;
     }
-    .controls,
-    .period {
-      width: 100%;
-      max-width: 340px;
-    }
     .controls {
-      flex-direction: column;
-      align-items: stretch;
+      max-width: 340px;
     }
     .preview {
       justify-content: center;
-    }
-  }
-  @container overview (max-width: 760px) {
-    .controls,
-    .period {
-      width: 100%;
-    }
-    .controls > button {
-      flex: 1;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .spinning {
-      animation: wb-spin 1.4s linear infinite;
-    }
-    @keyframes wb-spin {
-      to {
-        transform: rotate(360deg);
-      }
     }
   }
 `;
@@ -158,13 +150,49 @@ const presets = [
   { value: 'custom', label: 'Другой период' },
 ];
 
+const relative = new Intl.RelativeTimeFormat('ru-RU');
+
+function UpdatedAt({ value }: { value: string }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const minutes = Math.floor((now - Date.parse(value)) / 60000);
+  const label =
+    minutes < 1
+      ? 'только что'
+      : minutes < 60
+        ? relative.format(-minutes, 'minute')
+        : minutes < 1440
+          ? relative.format(-Math.floor(minutes / 60), 'hour')
+          : relative.format(-Math.floor(minutes / 1440), 'day');
+  return (
+    <time dateTime={value} title={stamp(value)}>
+      Обновлено {label}
+    </time>
+  );
+}
+
+export function SyncCaption({ query }: { query: SyncState['query'] }) {
+  const sync = query.data;
+  if (query.isError) return <span role="alert">Статус WB недоступен</span>;
+  if (!sync) return null;
+  if (sync.status === 'failed') return <span role="alert">Ошибка синхронизации</span>;
+  if (sync.status === 'waiting')
+    return <span role="status">Продолжим {stamp(sync.nextRequestAt)}</span>;
+  if (sync.status !== 'completed') return <span role="status">Получаем отчёты…</span>;
+  if (!sync.processedRows) return <span role="status">Новых отчётов нет</span>;
+  return sync.lastSuccessAt ? <UpdatedAt value={sync.lastSuccessAt} /> : null;
+}
+
 function Progress({ sync }: { sync: SyncStatus }) {
   const { preview, processedRows, status, message, nextRequestAt } = sync;
   const waiting = status === 'waiting' && Date.parse(nextRequestAt) > Date.now();
   return (
     <>
       <div className="headline">
-        {waiting ? <Clock size={18} /> : <ArrowsClockwise className="spinning" size={18} />}
+        {waiting ? <Clock size={18} /> : <ArrowsClockwise size={18} />}
         {waiting
           ? preview
             ? 'Предварительные итоги'
@@ -203,9 +231,13 @@ function Progress({ sync }: { sync: SyncStatus }) {
   );
 }
 
-export function ReportSyncCard({ shopId, connection, compact }: SyncCardProps) {
+export function ReportSyncCard({
+  state: { query, start },
+  connection,
+  compact = false,
+}: SyncCardProps) {
   const connected = connection === 'connected';
-  const { query, start } = useReportSync(shopId, connected);
+  const [open, setOpen] = useState(false);
   const [preset, setPreset] = useState('1');
   const [custom, setCustom] = useState(() => recentWeeks(1));
   const [now, setNow] = useState(Date.now);
@@ -217,6 +249,12 @@ export function ReportSyncCard({ shopId, connection, compact }: SyncCardProps) {
     return () => clearTimeout(timer);
   }, [next, now]);
 
+  if (!connected && compact)
+    return (
+      <Button render={<Link to="/settings" />} nativeButton={false}>
+        {connection === 'missing' ? 'Подключить WB' : 'Обновить токен'}
+      </Button>
+    );
   if (!connected)
     return (
       <Panel data-empty={!compact}>
@@ -244,7 +282,7 @@ export function ReportSyncCard({ shopId, connection, compact }: SyncCardProps) {
     preset === 'custom' ? customWeeks(custom.dateFrom, custom.dateTo) : recentWeeks(Number(preset));
   const failed = sync?.status === 'failed';
   const complete = sync?.status === 'completed';
-  return (
+  const panel = (
     <Panel data-empty={!compact}>
       {!compact && !sync && <CloudArrowDown size={34} weight="duotone" />}
       <div className="summary" role="status" aria-atomic="true">
@@ -285,18 +323,15 @@ export function ReportSyncCard({ shopId, connection, compact }: SyncCardProps) {
               </p>
             )}
             {sync?.lastSuccessAt && (
-              <p className="detail">Последняя синхронизация: {stamp(sync.lastSuccessAt)}</p>
+              <p className="detail">Последняя проверка: {stamp(sync.lastSuccessAt)}</p>
             )}
             {!sync && ready && (
               <p className="detail">
-                Получите отчёты за полные недели. Отчёты с тем же номером обновятся без дублей.
+                Выберите полные недели. Отчёты с тем же номером обновятся без дублей.
               </p>
             )}
             {sync && next > now && (
-              <p className="detail">
-                Следующий запрос доступен {stamp(sync.nextRequestAt)}. До этого можно загрузить
-                XLSX.
-              </p>
+              <p className="detail">Следующий запрос — {stamp(sync.nextRequestAt)}.</p>
             )}
           </>
         )}
@@ -354,19 +389,18 @@ export function ReportSyncCard({ shopId, connection, compact }: SyncCardProps) {
             <Button
               disabled={!period || start.isPending}
               onClick={() => {
-                if (period) start.mutate(period);
+                if (period) start.mutate(period, { onSuccess: () => setOpen(false) });
               }}
             >
               <ArrowsClockwise size={16} />
-              {start.isPending ? 'Запускаем…' : 'Синхронизировать'}
+              {start.isPending ? 'Запускаем…' : compact ? 'Загрузить отчёты' : 'Синхронизировать'}
             </Button>
           </div>
           <div className="footnote" aria-live="polite">
             {period ? (
               <>
-                <strong>Загрузим: {formatDateRange(period.dateFrom, period.dateTo)}</strong>. Первые
-                суммы покажем сразу после ответа WB. Из-за лимита запросов подтвердим их не раньше
-                чем через 12 часов.
+                <strong>{formatDateRange(period.dateFrom, period.dateTo)}</strong> · Первые суммы —
+                после ответа WB. Подтверждение — не раньше чем через 12 часов.
               </>
             ) : (
               <span role="alert">Выберите от 1 до 12 полных прошедших недель.</span>
@@ -375,5 +409,19 @@ export function ReportSyncCard({ shopId, connection, compact }: SyncCardProps) {
         </>
       )}
     </Panel>
+  );
+  if (!compact) return panel;
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Button render={<Popover.Trigger />}>
+        <ArrowsClockwise size={16} />
+        {ready ? 'Синхронизировать' : active && sync.preview ? 'Первые итоги' : 'Синхронизация'}
+      </Button>
+      <Popover.Portal>
+        <Popover.Positioner align="end" sideOffset={8} style={{ zIndex: 60 }}>
+          <Popover.Popup aria-label="Синхронизация Wildberries">{panel}</Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

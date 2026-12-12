@@ -14,6 +14,7 @@ function week(
   end.setUTCDate(end.getUTCDate() + 6);
   return {
     id: start,
+    marketplace: 'wb',
     externalReportId: start,
     lineCount: 0,
     periodStart: start,

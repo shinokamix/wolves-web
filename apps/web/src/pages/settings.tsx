@@ -1,9 +1,12 @@
 import React from 'react';
 import styled from '@emotion/styled';
+import { MarketplaceSettings } from '@/features/reports';
 import { ShopSettingsForm, useShopQuery, WbConnection } from '@/features/shop';
 import { Button } from '@/shared/ui';
 
 const Layout = styled.div`
+  display: grid;
+  gap: 16px;
   .sub {
     margin: 0;
     font-size: 13px;
@@ -47,7 +50,12 @@ export default function SettingsPage() {
       ) : (
         <>
           <ShopSettingsForm shop={shopQuery.data ?? null} />
-          {shopQuery.data && <WbConnection shop={shopQuery.data} />}
+          {shopQuery.data && (
+            <>
+              <WbConnection shop={shopQuery.data} />
+              <MarketplaceSettings />
+            </>
+          )}
         </>
       )}
     </Layout>

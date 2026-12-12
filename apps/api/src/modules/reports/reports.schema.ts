@@ -1,5 +1,12 @@
 import { z } from '@hono/zod-openapi';
 
+export const MarketplaceSchema = z.enum(['wb', 'ozon', 'yandex', 'megamarket']);
+export type Marketplace = z.infer<typeof MarketplaceSchema>;
+export const AdditionalMarketplaceSchema = MarketplaceSchema.exclude(['wb']);
+export type AdditionalMarketplace = z.infer<typeof AdditionalMarketplaceSchema>;
+export const ApiMarketplaceSchema = MarketplaceSchema.extract(['ozon', 'yandex']);
+export type ApiMarketplace = z.infer<typeof ApiMarketplaceSchema>;
+
 export const ExpenseBreakdownSchema = z.object({
   commission: z.number().int(),
   logistics: z.number().int(),
@@ -38,6 +45,7 @@ export const ReportOperationsResponseSchema = z.object({
 
 export const ReportSummarySchema = z.object({
   id: z.string(),
+  marketplace: MarketplaceSchema,
   externalReportId: z.string(),
   periodStart: z.string(),
   periodEnd: z.string(),

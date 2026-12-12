@@ -60,7 +60,7 @@ const Wrapper = styled(Card)`
 
 export function ShopSettingsForm({
   shop,
-  title = 'Магазин Wildberries',
+  title = 'Магазин',
   description = 'Это название отображается в меню и над отчётами.',
   submitLabel = 'Сохранить',
 }: ShopSettingsFormProps) {
@@ -89,7 +89,7 @@ export function ShopSettingsForm({
         <TextField
           name="name"
           label="Название магазина"
-          placeholder="Например, Nordic Basic WB"
+          placeholder="Например, Nordic Basic"
           value={name}
           disabled={saveShop.isPending}
           validate={(value) =>

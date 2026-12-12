@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, uploadReportFile } from '@/shared/api/client';
+import { api, uploadReportFile, type Marketplace } from '@/shared/api/client';
 import type { paths } from '@/shared/api/schema';
 
 export type ReportSummary =
@@ -7,12 +7,12 @@ export type ReportSummary =
 
 export const REPORTS_QUERY_KEY = ['reports'] as const;
 
-export function useReportsQuery(enabled = true) {
+export function useReportsQuery(enabled = true, marketplace: Marketplace = 'wb') {
   return useQuery({
-    queryKey: REPORTS_QUERY_KEY,
+    queryKey: [...REPORTS_QUERY_KEY, marketplace],
     enabled,
     queryFn: async () => {
-      const { data, error } = await api.GET('/api/reports');
+      const { data, error } = await api.GET('/api/reports', { params: { query: { marketplace } } });
       if (error || !data) {
         throw new Error(error?.error ?? 'Не удалось загрузить список отчётов');
       }
@@ -21,7 +21,7 @@ export function useReportsQuery(enabled = true) {
   });
 }
 
-export function useUploadReportMutation() {
+export function useUploadReportMutation(marketplace: Marketplace) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -33,7 +33,7 @@ export function useUploadReportMutation() {
       let updated = 0;
       for (const file of files) {
         try {
-          const { uploaded } = await uploadReportFile(file);
+          const { uploaded } = await uploadReportFile(file, marketplace);
           for (const report of uploaded) {
             if (report.status === 'created') created += 1;
             else updated += 1;

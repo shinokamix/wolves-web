@@ -4,11 +4,19 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import type { ExpenseBreakdown, ReportOperation, SyncStatus } from './reports.schema.js';
+import type {
+  AdditionalMarketplace,
+  ExpenseBreakdown,
+  Marketplace,
+  ReportOperation,
+  SyncPeriod,
+  SyncStatus,
+} from './reports.schema.js';
 import type { ParsedReport } from './reports.calculation.js';
 import { shops } from '../shops/index.js';
 
@@ -20,6 +28,7 @@ export const reports = pgTable(
       .notNull()
       .references(() => shops.id, { onDelete: 'cascade' }),
     externalReportId: text('external_report_id').notNull(),
+    marketplace: text('marketplace').$type<Marketplace>().notNull().default('wb'),
     periodStart: text('period_start').notNull(),
     periodEnd: text('period_end').notNull(),
     lineCount: integer('line_count').notNull(),
@@ -31,12 +40,32 @@ export const reports = pgTable(
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('reports_shop_external_id_uidx').on(table.shopId, table.externalReportId),
+    uniqueIndex('reports_shop_external_id_uidx').on(
+      table.shopId,
+      table.marketplace,
+      table.externalReportId,
+    ),
     index('reports_shop_period_idx').on(table.shopId, table.periodEnd),
   ],
 );
 
 export type ReportRow = typeof reports.$inferSelect;
+
+export const marketplaceConnections = pgTable(
+  'marketplace_connections',
+  {
+    shopId: text('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    marketplace: text('marketplace').$type<AdditionalMarketplace>().notNull(),
+    accountId: text('account_id'),
+    encryptedKey: text('encrypted_key'),
+    pendingReport: jsonb('pending_report').$type<{ id: string; period: SyncPeriod }>(),
+  },
+  (table) => [primaryKey({ columns: [table.shopId, table.marketplace] })],
+);
+
+export type MarketplaceConnection = typeof marketplaceConnections.$inferSelect;
 
 export const reportOperations = pgTable(
   'report_operations',

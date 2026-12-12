@@ -13,6 +13,7 @@ export type AppDeps = {
   db?: AppDb;
   auth?: AuthInstance;
   wbFetch?: typeof fetch;
+  marketplaceFetch?: typeof fetch;
   analyst?: ReturnType<typeof createAnalyst>;
 };
 
@@ -102,7 +103,10 @@ export function createApp(deps: AppDeps = {}) {
 
   app.use('/api/reports', requireAuth);
   app.use('/api/reports/*', requireAuth);
-  app.route('/api/reports', createReportRoutes(getDb, deps.wbFetch ?? fetch));
+  app.route(
+    '/api/reports',
+    createReportRoutes(getDb, deps.wbFetch ?? fetch, deps.marketplaceFetch ?? fetch),
+  );
 
   app.use('/api/agent', requireAuth);
   app.use('/api/agent/*', requireAuth);

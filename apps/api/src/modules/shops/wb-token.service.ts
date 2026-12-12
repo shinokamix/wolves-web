@@ -14,7 +14,7 @@ const claims = z.object({
 function tokenKey() {
   const hex = process.env.WB_TOKEN_KEY;
   if (!hex || !/^[a-f0-9]{64}$/i.test(hex)) {
-    throw new HttpError(503, 'Подключение WB временно недоступно. Повторите позже.');
+    throw new HttpError(503, 'Подключение к площадке временно недоступно. Повторите позже.');
   }
   return Buffer.from(hex, 'hex');
 }

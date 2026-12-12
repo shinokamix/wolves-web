@@ -4,6 +4,7 @@ import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/ht
 import { findUserShop } from '../shops/index.js';
 import {
   ExpenseCategorySchema,
+  MarketplaceSchema,
   ReportOperationsResponseSchema,
   ReportsListResponseSchema,
   SyncPeriodSchema,
@@ -12,13 +13,17 @@ import {
 } from './reports.schema.js';
 import { listReportOperations, listShopReports, upsertParsedReports } from './reports.service.js';
 import { parseWbXlsx } from './wb-xlsx.parser.js';
+import { parseMarketplaceXlsx } from './marketplace-xlsx.parser.js';
+import { MAX_UPLOAD_BYTES } from './marketplace-finance.client.js';
+import { createMarketplaceRoutes, requireMarketplace } from './marketplaces.routes.js';
 import { getSync, queueSync, runSync } from './reports-sync.service.js';
-
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 const listReportsRoute = createRoute({
   method: 'get',
   path: '/',
+  request: {
+    query: z.object({ marketplace: MarketplaceSchema.or(z.literal('all')).default('wb') }),
+  },
   responses: {
     200: {
       description: 'Uploaded realization reports for the active shop',
@@ -67,6 +72,7 @@ const uploadReportRoute = createRoute({
       content: {
         'multipart/form-data': {
           schema: z.object({
+            marketplace: MarketplaceSchema.default('wb'),
             file: z
               .custom<File>((value) => value instanceof File, {
                 message: 'Прикрепите файл отчёта реализации (.xlsx)',
@@ -91,6 +97,10 @@ const uploadReportRoute = createRoute({
     },
     400: {
       description: 'Invalid file or missing shop',
+      content: { 'application/json': { schema: ErrorSchema } },
+    },
+    404: {
+      description: 'Marketplace was not added to the current shop',
       content: { 'application/json': { schema: ErrorSchema } },
     },
     401: {
@@ -132,8 +142,13 @@ const startSyncRoute = createRoute({
   },
 });
 
-export function createReportRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
+export function createReportRoutes(
+  getDb: () => AppDb,
+  wbFetch: typeof fetch,
+  marketplaceFetch: typeof fetch,
+) {
   const router = createRouter();
+  router.route('/', createMarketplaceRoutes(getDb, marketplaceFetch));
 
   router.openapi(syncStatusRoute, async (context) => {
     const db = getDb();
@@ -156,7 +171,7 @@ export function createReportRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
     if (!shop) {
       return context.json({ reports: [] }, 200);
     }
-    const items = await listShopReports(db, shop.id);
+    const items = await listShopReports(db, shop.id, context.req.valid('query').marketplace);
     return context.json({ reports: items }, 200);
   });
 
@@ -178,12 +193,10 @@ export function createReportRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
       throw new HttpError(400, 'Сначала создайте магазин в настройках');
     }
 
-    const { file: uploaded } = context.req.valid('form');
+    const { file: uploaded, marketplace } = context.req.valid('form');
+    if (marketplace !== 'wb') await requireMarketplace(db, shop.id, marketplace);
     if (!uploaded.name.toLowerCase().endsWith('.xlsx')) {
-      throw new HttpError(
-        400,
-        'Поддерживаются только файлы .xlsx (детализация отчёта реализации Wildberries)',
-      );
+      throw new HttpError(400, 'Поддерживаются только отчёты в формате .xlsx');
     }
     if (uploaded.size === 0) {
       throw new HttpError(400, 'Выбранный файл пустой');
@@ -193,9 +206,13 @@ export function createReportRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
     }
 
     const buffer = await uploaded.arrayBuffer();
-    const parsed = await parseWbXlsx(buffer);
+    const parsed =
+      marketplace === 'wb'
+        ? await parseWbXlsx(buffer)
+        : await parseMarketplaceXlsx(marketplace, buffer);
     const saved = await upsertParsedReports(db, {
       shopId: shop.id,
+      marketplace,
       parsed,
     });
 

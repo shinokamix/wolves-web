@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
 import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
-import type { ExpenseCategory, ReportSummaryDto, UploadedReportItemDto } from './reports.schema.js';
+import type {
+  ExpenseCategory,
+  Marketplace,
+  ReportSummaryDto,
+  UploadedReportItemDto,
+} from './reports.schema.js';
 import { HttpError } from '../../core/http.js';
 import { reportOperations, reports, stagedOperations, type ReportRow } from './reports.tables.js';
 import { calculatePayout, type ParsedReport } from './reports.calculation.js';
@@ -11,6 +16,7 @@ const OPERATIONS_PAGE_SIZE = 100;
 function toReportSummaryDto(row: ReportRow): ReportSummaryDto {
   return {
     id: row.id,
+    marketplace: row.marketplace,
     externalReportId: row.externalReportId,
     periodStart: row.periodStart,
     periodEnd: row.periodEnd,
@@ -24,11 +30,20 @@ function toReportSummaryDto(row: ReportRow): ReportSummaryDto {
   };
 }
 
-export async function listShopReports(db: AppDb, shopId: string): Promise<ReportSummaryDto[]> {
+export async function listShopReports(
+  db: AppDb,
+  shopId: string,
+  marketplace: Marketplace | 'all' = 'wb',
+): Promise<ReportSummaryDto[]> {
   const rows = await db
     .select()
     .from(reports)
-    .where(eq(reports.shopId, shopId))
+    .where(
+      and(
+        eq(reports.shopId, shopId),
+        marketplace === 'all' ? undefined : eq(reports.marketplace, marketplace),
+      ),
+    )
     .orderBy(desc(reports.periodEnd), desc(reports.updatedAt));
 
   return rows.map(toReportSummaryDto);
@@ -36,7 +51,7 @@ export async function listShopReports(db: AppDb, shopId: string): Promise<Report
 
 export async function upsertParsedReports(
   db: Pick<AppDb, 'transaction'>,
-  params: { shopId: string } & (
+  params: { shopId: string; marketplace?: Marketplace } & (
     | { parsed: ParsedReport[] }
     | { staged: Omit<ParsedReport, 'operations'>[] }
   ),
@@ -66,11 +81,12 @@ export async function upsertParsedReports(
         .values({
           id,
           shopId: params.shopId,
+          marketplace: params.marketplace ?? 'wb',
           externalReportId: item.externalReportId,
           ...values,
         })
         .onConflictDoUpdate({
-          target: [reports.shopId, reports.externalReportId],
+          target: [reports.shopId, reports.marketplace, reports.externalReportId],
           set: values,
         })
         .returning();

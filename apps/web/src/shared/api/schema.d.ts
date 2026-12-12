@@ -410,6 +410,313 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/marketplaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Marketplaces added to the current shop */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            marketplace: "ozon" | "yandex" | "megamarket";
+                            accountId: string | null;
+                            pendingPeriod: {
+                                /** Format: date */
+                                dateFrom: string;
+                                /** Format: date */
+                                dateTo: string;
+                            } | null;
+                        }[];
+                    };
+                };
+                /** @description Marketplace error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/marketplaces/{marketplace}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    marketplace: "ozon" | "yandex" | "megamarket";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        credentials?: {
+                            accountId: string;
+                            apiKey: string;
+                        } | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved marketplace */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            marketplace: "ozon" | "yandex" | "megamarket";
+                            accountId: string | null;
+                            pendingPeriod: {
+                                /** Format: date */
+                                dateFrom: string;
+                                /** Format: date */
+                                dateTo: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/marketplaces/{marketplace}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    marketplace: "ozon" | "yandex";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        dateFrom: string;
+                        /** Format: date */
+                        dateTo: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Marketplace import status */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "pending" | "completed";
+                            imported: number;
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace error */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/sync": {
         parameters: {
             query?: never;
@@ -568,7 +875,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    marketplace?: ("wb" | "ozon" | "yandex" | "megamarket") | "all";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -584,6 +893,8 @@ export interface paths {
                         "application/json": {
                             reports: {
                                 id: string;
+                                /** @enum {string} */
+                                marketplace: "wb" | "ozon" | "yandex" | "megamarket";
                                 externalReportId: string;
                                 periodStart: string;
                                 periodEnd: string;
@@ -735,6 +1046,11 @@ export interface paths {
             requestBody: {
                 content: {
                     "multipart/form-data": {
+                        /**
+                         * @default wb
+                         * @enum {string}
+                         */
+                        marketplace?: "wb" | "ozon" | "yandex" | "megamarket";
                         /** Format: binary */
                         file: string;
                     };
@@ -750,6 +1066,8 @@ export interface paths {
                         "application/json": {
                             uploaded: {
                                 id: string;
+                                /** @enum {string} */
+                                marketplace: "wb" | "ozon" | "yandex" | "megamarket";
                                 externalReportId: string;
                                 periodStart: string;
                                 periodEnd: string;
@@ -787,6 +1105,18 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Marketplace was not added to the current shop */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };

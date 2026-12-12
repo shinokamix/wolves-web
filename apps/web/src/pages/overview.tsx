@@ -1,10 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import styled from '@emotion/styled';
-import { OverviewDashboard, useReportsQuery } from '@/features/reports';
+import { Link } from '@tanstack/react-router';
+import {
+  marketplaceNames,
+  OverviewDashboard,
+  useMarketplaces,
+  useReportsQuery,
+  type Marketplace,
+} from '@/features/reports';
 import { ShopSettingsForm, useShopQuery } from '@/features/shop';
-import { Button } from '@/shared/ui';
+import { Button, SelectField } from '@/shared/ui';
 
 const Dashboard = styled.div`
+  .marketplaces {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
   .sub {
     margin: 0;
     color: var(--muted);
@@ -25,12 +39,46 @@ const Dashboard = styled.div`
 
 export default function OverviewPage() {
   const shopQuery = useShopQuery(true);
-  const reportsQuery = useReportsQuery(Boolean(shopQuery.data));
+  const marketplaces = useMarketplaces(Boolean(shopQuery.data));
+  const [selectedMarketplace, setSelectedMarketplace] = useState<Marketplace>('wb');
+  const addedMarketplace = marketplaces.data?.find(
+    (item) => item.marketplace === selectedMarketplace,
+  );
+  const marketplace = addedMarketplace?.marketplace ?? 'wb';
+  const reportsQuery = useReportsQuery(Boolean(shopQuery.data), marketplace);
+  const items = [
+    { value: 'wb' as const, label: marketplaceNames.wb },
+    ...(marketplaces.data ?? []).map(({ marketplace: value }) => ({
+      value,
+      label: marketplaceNames[value],
+    })),
+  ];
 
   const shop = shopQuery.data ?? null;
 
   return (
     <Dashboard>
+      {shop && (
+        <div className="marketplaces">
+          <SelectField
+            label="Маркетплейс"
+            value={marketplace}
+            items={items}
+            onValueChange={(value) => {
+              const item = items.find((option) => option.value === value);
+              if (item) setSelectedMarketplace(item.value);
+            }}
+          />
+          <Button variant="secondary" nativeButton={false} render={<Link to="/settings" />}>
+            Настроить площадки
+          </Button>
+          {marketplaces.isError && (
+            <p className="sub" role="alert">
+              {marketplaces.error.message}
+            </p>
+          )}
+        </div>
+      )}
       {shopQuery.isPending ? (
         <p className="sub">Загружаем данные магазина…</p>
       ) : shopQuery.isError ? (
@@ -48,8 +96,8 @@ export default function OverviewPage() {
       ) : !shop ? (
         <ShopSettingsForm
           shop={null}
-          title="Настройте магазин Wildberries"
-          description="Укажите название магазина, затем подключите Wildberries или загрузите XLSX."
+          title="Настройте магазин"
+          description="Укажите название магазина, затем добавьте площадку или загрузите отчёт Wildberries."
           submitLabel="Продолжить"
         />
       ) : reportsQuery.isPending ? (
@@ -68,8 +116,11 @@ export default function OverviewPage() {
         </div>
       ) : (
         <OverviewDashboard
+          key={marketplace}
           reports={reportsQuery.data}
           shopId={shop.id}
+          marketplace={marketplace}
+          addedMarketplace={addedMarketplace}
           connection={
             !shop.wbTokenExpiresAt
               ? 'missing'

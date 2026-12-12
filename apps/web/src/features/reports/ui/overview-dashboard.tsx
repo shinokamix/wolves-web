@@ -4,6 +4,8 @@ import { Badge, Button, SelectField } from '@/shared/ui';
 import type { ReportSummary } from '../api/use-reports';
 import { useReportSync } from '../api/use-report-sync';
 import { buildOverview } from '../model/overview';
+import type { AddedMarketplace, Marketplace } from '../model/marketplaces';
+import { MarketplaceSyncCard } from './marketplace-sync-card';
 import { ReportUploadCard } from './report-upload-card';
 import { ReportSyncCard, SyncCaption, type SyncConnection } from './report-sync-card';
 import { ReportsTable } from './reports-table';
@@ -16,14 +18,19 @@ export function OverviewDashboard({
   reports,
   shopId,
   connection,
+  marketplace,
+  addedMarketplace,
 }: {
   reports: ReportSummary[];
   shopId: string;
   connection: SyncConnection;
+  marketplace: Marketplace;
+  addedMarketplace?: AddedMarketplace;
 }) {
   const [selection, setSelection] = useState('last4');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const sync = useReportSync(shopId, connection === 'connected');
+  const isWb = marketplace === 'wb';
+  const sync = useReportSync(shopId, isWb && connection === 'connected');
   const {
     active,
     options,
@@ -43,7 +50,7 @@ export function OverviewDashboard({
           {hasReports && (
             <div className="caption">
               <span>{periodLabel}</span>
-              {connection === 'connected' && <SyncCaption query={sync.query} />}
+              {isWb && connection === 'connected' && <SyncCaption query={sync.query} />}
               {comparison && <p>Сравнение с {comparison.label}</p>}
             </div>
           )}
@@ -69,13 +76,23 @@ export function OverviewDashboard({
                 <UploadSimple size={16} />
                 XLSX
               </Button>
-              <ReportSyncCard compact connection={connection} state={sync} />
+              {isWb && <ReportSyncCard compact connection={connection} state={sync} />}
             </div>
           </div>
         )}
       </div>
-      {!hasReports && <ReportSyncCard connection={connection} state={sync} />}
-      <ReportUploadCard compact={hasReports} fileInputRef={fileInputRef} />
+      {isWb && !hasReports && <ReportSyncCard connection={connection} state={sync} />}
+      {(marketplace === 'ozon' || marketplace === 'yandex') && addedMarketplace?.accountId && (
+        <MarketplaceSyncCard
+          marketplace={marketplace}
+          pendingPeriod={addedMarketplace.pendingPeriod}
+        />
+      )}
+      <ReportUploadCard
+        compact={hasReports}
+        fileInputRef={fileInputRef}
+        marketplace={marketplace}
+      />
       {hasReports && <OverviewMetrics current={current} previous={comparison?.totals} />}
       {hasReports && (
         <div className="charts">

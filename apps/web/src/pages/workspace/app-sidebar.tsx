@@ -49,7 +49,7 @@ export function AppSidebar({
               </span>
               <span className="brand-meta">
                 <span className="brand-name">{title}</span>
-                <span className="brand-sub">{shopName ? 'Wildberries' : 'Финансы WB'}</span>
+                <span className="brand-sub">Финансы магазина</span>
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>

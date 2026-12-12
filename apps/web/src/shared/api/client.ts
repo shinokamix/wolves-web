@@ -9,6 +9,7 @@ export const api = createClient<paths>({
 
 export type UploadReportsResponse =
   paths['/api/reports/upload']['post']['responses']['200']['content']['application/json'];
+export type Marketplace = UploadReportsResponse['uploaded'][number]['marketplace'];
 
 function readApiError(body: unknown): string | null {
   if (!body || typeof body !== 'object' || !('error' in body) || typeof body.error !== 'string') {
@@ -27,9 +28,13 @@ function isUploadResponse(value: unknown): value is UploadReportsResponse {
   );
 }
 
-export async function uploadReportFile(file: File): Promise<UploadReportsResponse> {
+export async function uploadReportFile(
+  file: File,
+  marketplace: Marketplace,
+): Promise<UploadReportsResponse> {
   const formData = new FormData();
   formData.append('file', file);
+  formData.append('marketplace', marketplace);
 
   const response = await fetch(`${apiBase()}/api/reports/upload`, {
     method: 'POST',

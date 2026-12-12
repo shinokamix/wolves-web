@@ -3,11 +3,21 @@ import styled from '@emotion/styled';
 import { CheckCircle, FileXls, UploadSimple, X } from '@phosphor-icons/react';
 import { Button } from '@/shared/ui';
 import { useUploadReportMutation } from '../api/use-reports';
+import type { Marketplace } from '../model/marketplaces';
 
 export interface ReportUploadCardProps {
   compact: boolean;
   fileInputRef: React.RefObject<HTMLInputElement>;
+  marketplace: Marketplace;
 }
+
+const uploadHint = {
+  wb: 'Загрузите детализации XLSX из раздела «Финансовые отчёты» в кабинете WB.',
+  ozon: 'Загрузите полный XLSX «По начислениям» из раздела «Финансы → Экономика магазина».',
+  yandex: 'Загрузите полный XLSX «О платежах за период» из раздела «Финансы → Финансовые отчёты».',
+  megamarket:
+    'Подготовьте XLSX из кабинета Мегамаркета с колонками «Дата операции», «Операция», «Продажи, руб.» и «К выплате, руб.». Укажите суммы возвратов со знаком минус.',
+} satisfies Record<Marketplace, string>;
 
 const Container = styled.section`
   display: flex;
@@ -94,8 +104,8 @@ const Container = styled.section`
   }
 `;
 
-export function ReportUploadCard({ compact, fileInputRef }: ReportUploadCardProps) {
-  const upload = useUploadReportMutation();
+export function ReportUploadCard({ compact, fileInputRef, marketplace }: ReportUploadCardProps) {
+  const upload = useUploadReportMutation(marketplace);
   const [dragging, setDragging] = useState(false);
   const handleFiles = (files: FileList | null) => {
     if (files?.length && !upload.isPending) upload.mutate(Array.from(files));
@@ -137,10 +147,7 @@ export function ReportUploadCard({ compact, fileInputRef }: ReportUploadCardProp
         >
           <FileXls size={34} weight="duotone" color="var(--muted)" />
           <h2>{upload.isPending ? 'Загружаем отчёт…' : 'Загрузка из Excel'}</h2>
-          <div className="dropzone-hint">
-            Перетащите сюда одну или несколько детализаций XLSX из раздела «Финансовые отчёты» в
-            кабинете WB.
-          </div>
+          <div className="dropzone-hint">{uploadHint[marketplace]}</div>
           <Button
             variant="secondary"
             type="button"

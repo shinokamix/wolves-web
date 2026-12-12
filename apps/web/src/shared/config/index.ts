@@ -10,5 +10,6 @@ export function appBase() {
 }
 
 export function apiBase() {
-  return (getConfigValue('wolves-web.agent') || 'http://localhost:8787').replace(/\/$/, '');
+  const configuredBase = getConfigValue('wolves-web.agent')?.trim();
+  return new URL(configuredBase || '/', window.location.origin).href.replace(/\/+$/, '');
 }

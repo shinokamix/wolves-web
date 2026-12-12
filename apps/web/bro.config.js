@@ -9,6 +9,15 @@ module.exports = {
   webpackConfig: {
     output: { publicPath: `/static/${pkg.name}/${version}/` },
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+    module: {
+      rules: [
+        {
+          // BroJS re-exports these optional helpers, which read localStorage when loaded.
+          test: /[/\\]@brojs[/\\]i18nextreactconfig[/\\]index\.js$/,
+          sideEffects: false,
+        },
+      ],
+    },
     plugins: [
       {
         apply(compiler) {

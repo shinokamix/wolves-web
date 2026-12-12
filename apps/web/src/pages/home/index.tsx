@@ -275,6 +275,7 @@ export default function HomePage() {
       </main>
       <footer className="dark">
         <div className="content">
+          <Brand />
           <div className="footer-links">
             <Link to="/demo">Демо</Link>
             <Link to="/login">Войти</Link>
@@ -282,7 +283,6 @@ export default function HomePage() {
               Наверх <ArrowUp size={16} />
             </a>
           </div>
-          <Brand />
         </div>
       </footer>
     </Landing>

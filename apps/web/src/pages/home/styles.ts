@@ -194,12 +194,13 @@ export const Landing = styled.div`
   }
   .story strong,
   .amount,
-  .story dl {
+  .steps {
     color: var(--text);
   }
   .story strong,
   .amount,
-  dd,
+  .calculation,
+  .steps button span:last-child,
   .plans strong {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -208,20 +209,38 @@ export const Landing = styled.div`
     margin: 28px 0 8px;
     font-size: min(8.7vw, 154px);
   }
-  .story dl {
+  @keyframes payout-fade {
+    from {
+      opacity: 0.55;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .amount span {
+      animation: payout-fade 220ms ease-out;
+    }
+    .steps button {
+      transition: color 220ms;
+    }
+  }
+  .steps {
     grid-area: 1 / 2 / 5;
     align-self: center;
   }
-  .story dl > div {
+  .steps button {
     display: flex;
+    width: 100%;
+    text-align: left;
+    letter-spacing: inherit;
     justify-content: space-between;
     gap: 12px;
     padding-block: 16px;
     border-bottom: 1px solid var(--border);
   }
-  .story dl > div:last-child {
-    font-weight: 500;
+  .steps button:last-child {
     border: none;
+  }
+  .steps button[aria-pressed='true'] {
+    font-weight: 500;
   }
   .story [data-applied='false'] {
     color: var(--muted);
@@ -362,20 +381,26 @@ export const Landing = styled.div`
   .finish {
     min-height: 82svh;
   }
+  footer .content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 32px;
+    padding-block: 32px;
+  }
   .footer-links {
     display: flex;
     align-items: center;
     gap: 28px;
-    padding-block: 44px;
+    font-size: 15px;
+  }
+  .footer-links a {
+    min-height: 44px;
   }
   .footer-links a:last-child {
-    margin-left: auto;
-  }
-  footer .brand {
-    gap: 0.22em;
-    font-size: min(12vw, 212px);
-    line-height: 1;
-    padding-bottom: 0.24em;
+    margin-left: 20px;
+    color: var(--muted);
   }
 
   @media (max-width: 900px) {
@@ -425,7 +450,7 @@ export const Landing = styled.div`
     .amount {
       font-size: 15vw;
     }
-    .story dl {
+    .steps {
       grid-area: auto;
       margin-top: 24px;
     }
@@ -484,9 +509,19 @@ export const Landing = styled.div`
     .choices {
       margin-block: 24px;
     }
+  }
+  @media (max-width: 560px) {
+    footer .content {
+      padding-block: 24px 12px;
+    }
     .footer-links {
+      width: 100%;
       gap: 18px;
-      padding-block: 30px;
+      border-top: 1px solid var(--border);
+      padding-top: 4px;
+    }
+    .footer-links a:last-child {
+      margin-left: auto;
     }
   }
 `;

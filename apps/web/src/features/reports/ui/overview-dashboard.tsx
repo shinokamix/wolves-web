@@ -1,56 +1,16 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { CalendarBlank, CaretRight, TrendDown, TrendUp, UploadSimple } from '@phosphor-icons/react';
-import { formatRub, formatRubExact } from '@/shared/lib/format';
-import { Badge, Button, Card, Hint, SelectField } from '@/shared/ui';
+import { CalendarBlank, CaretRight, UploadSimple } from '@phosphor-icons/react';
+import { Badge, Button, SelectField } from '@/shared/ui';
 import type { ReportSummary } from '../api/use-reports';
 import { useReportSync } from '../api/use-report-sync';
-import { buildOverview, changePercent, formatPercent } from '../model/overview';
+import { buildOverview } from '../model/overview';
 import { ReportUploadCard } from './report-upload-card';
 import { ReportSyncCard, SyncCaption, type SyncConnection } from './report-sync-card';
 import { ReportsTable } from './reports-table';
 import { OverviewExpenses } from './overview-expenses';
+import { OverviewMetrics } from './overview-metrics';
 import { OverviewTrend } from './overview-trend';
 import { Dashboard } from './overview-dashboard.styles';
-
-function Metric({
-  label,
-  value,
-  previous,
-  description,
-  context,
-  danger = false,
-}: {
-  label: string;
-  value: number;
-  previous?: number;
-  description: string;
-  context?: string;
-  danger?: boolean;
-}) {
-  const change = previous === undefined ? null : changePercent(value, previous);
-  return (
-    <Card className="metric-card" aria-label={label}>
-      <div className="metric-header">
-        <div className="metric-label">
-          {label}
-          <Hint label={`О показателе «${label}»`}>{description}</Hint>
-        </div>
-        {change !== null ? (
-          <Badge>
-            {change < 0 && <TrendDown size={12} />}
-            {change > 0 && <TrendUp size={12} />}
-            {change > 0 ? '+' : ''}
-            {formatPercent(change)}
-          </Badge>
-        ) : null}
-      </div>
-      <strong className={`metric-value${danger ? ' negative' : ''}`} title={formatRubExact(value)}>
-        {formatRub(value)}
-      </strong>
-      {context ? <p className="metric-context">{context}</p> : null}
-    </Card>
-  );
-}
 
 export function OverviewDashboard({
   reports,
@@ -116,38 +76,7 @@ export function OverviewDashboard({
       </div>
       {!hasReports && <ReportSyncCard connection={connection} state={sync} />}
       <ReportUploadCard compact={hasReports} fileInputRef={fileInputRef} />
-      {hasReports && (
-        <div className="metrics">
-          <Metric
-            label="Продажи"
-            context="За вычетом возвратов"
-            value={current.sales}
-            previous={comparison?.totals.sales}
-            description="Стоимость проданных товаров минус сумма возвратов по отчётам WB."
-          />
-          <Metric
-            label="К выплате"
-            context={
-              current.unclassifiedCount
-                ? 'Без нераспознанных сумм'
-                : current.rate === null
-                  ? undefined
-                  : `${formatPercent(100 - current.rate)} от продаж`
-            }
-            value={current.payout}
-            previous={comparison?.totals.payout}
-            description="Начисления WB за вычетом удержаний. Себестоимость и налоги не учтены."
-            danger={current.payout < 0}
-          />
-          <Metric
-            label="Удержания WB"
-            context={current.rate === null ? undefined : `${formatPercent(current.rate)} от продаж`}
-            value={current.withheld}
-            previous={comparison?.totals.withheld}
-            description="Разница продаж и начислений WB. Доплаты и компенсации уменьшают удержания."
-          />
-        </div>
-      )}
+      {hasReports && <OverviewMetrics current={current} previous={comparison?.totals} />}
       {hasReports && (
         <div className="charts">
           <OverviewTrend

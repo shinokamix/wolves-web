@@ -6,6 +6,7 @@ import {
   redirect,
 } from '@tanstack/react-router';
 import HomePage from '@/pages/home';
+import DemoPage from '@/pages/demo';
 import AgentPage from '@/pages/agent';
 import LoginPage from '@/pages/login';
 import NotFoundPage from '@/pages/not-found';
@@ -61,6 +62,12 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+const demoRoute = createRoute({
+  getParentRoute: () => guestRoute,
+  path: '/demo',
+  component: DemoPage,
+});
+
 const registerRoute = createRoute({
   getParentRoute: () => guestRoute,
   path: '/register',
@@ -92,7 +99,7 @@ const settingsRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
-  guestRoute.addChildren([homeRoute, loginRoute, registerRoute]),
+  guestRoute.addChildren([homeRoute, demoRoute, loginRoute, registerRoute]),
   workspaceRoute.addChildren([overviewRoute, agentRoute, settingsRoute]),
 ]);
 

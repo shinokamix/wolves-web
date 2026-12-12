@@ -47,7 +47,7 @@ export default function WorkspaceLayout() {
             <span data-slot="header-sep" aria-hidden="true" />
             <nav data-slot="crumbs" aria-label="Навигационная цепочка">
               <Link to="/overview" data-slot="crumb-parent">
-                {shop?.name ?? 'wolves-web'}
+                {shop?.name ?? 'OpenFigures'}
               </Link>
               <CaretRight data-slot="crumb-sep" size={14} aria-hidden="true" />
               {sectionTitle ? <span data-slot="crumb-current">{sectionTitle}</span> : null}

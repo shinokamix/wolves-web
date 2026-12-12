@@ -5,7 +5,7 @@ import type { paths } from '@/shared/api/schema';
 export type ReportSummary =
   paths['/api/reports']['get']['responses']['200']['content']['application/json']['reports'][number];
 
-const REPORTS_QUERY_KEY = ['reports'] as const;
+export const REPORTS_QUERY_KEY = ['reports'] as const;
 
 export function useReportsQuery(enabled = true) {
   return useQuery({

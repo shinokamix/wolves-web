@@ -17,6 +17,7 @@ export type ExpenseCategory = z.infer<typeof ExpenseCategorySchema>;
 
 export const ReportOperationSchema = z.object({
   sourceRow: z.number().int(),
+  externalRowId: z.string().optional(),
   occurredOn: z.string().nullable(),
   operation: z.string(),
   article: z.string().nullable(),
@@ -62,3 +63,24 @@ export type UploadedReportItemDto = z.infer<typeof UploadedReportItemSchema>;
 export const UploadReportsResponseSchema = z.object({
   uploaded: z.array(UploadedReportItemSchema),
 });
+
+export const SyncPeriodSchema = z.object({ dateFrom: z.iso.date(), dateTo: z.iso.date() });
+export type SyncPeriod = z.infer<typeof SyncPeriodSchema>;
+
+export const SyncStatusSchema = SyncPeriodSchema.extend({
+  status: z.enum(['queued', 'running', 'waiting', 'completed', 'failed']),
+  processedRows: z.number().int(),
+  created: z.number().int(),
+  updated: z.number().int(),
+  lastSuccessAt: z.string().nullable(),
+  nextRequestAt: z.string(),
+  message: z.string().nullable(),
+  preview: z
+    .object({
+      salesKopecks: z.number().int(),
+      payoutKopecks: z.number().int(),
+      unclassifiedCount: z.number().int(),
+    })
+    .nullable(),
+});
+export type SyncStatus = z.infer<typeof SyncStatusSchema>;

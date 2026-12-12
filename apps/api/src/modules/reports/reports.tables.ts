@@ -8,7 +8,8 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import type { ExpenseBreakdown, ReportOperation } from './reports.schema.js';
+import type { ExpenseBreakdown, ReportOperation, SyncStatus } from './reports.schema.js';
+import type { ParsedReport } from './reports.calculation.js';
 import { shops } from '../shops/index.js';
 
 export const reports = pgTable(
@@ -47,4 +48,48 @@ export const reportOperations = pgTable(
     data: jsonb('data').$type<ReportOperation>().notNull(),
   },
   (table) => [uniqueIndex('report_operations_report_row_uidx').on(table.reportId, table.sourceRow)],
+);
+
+export const reportSyncs = pgTable(
+  'report_syncs',
+  {
+    shopId: text('shop_id')
+      .primaryKey()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    dateFrom: text('date_from').notNull(),
+    dateTo: text('date_to').notNull(),
+    status: text('status').$type<SyncStatus['status']>().notNull(),
+    cursor: text('cursor').notNull(),
+    partials: jsonb('partials').$type<Omit<ParsedReport, 'operations'>[]>().notNull(),
+    processedRows: integer('processed_rows').notNull(),
+    created: integer('created').notNull(),
+    updated: integer('updated').notNull(),
+    retries: integer('retries').notNull(),
+    message: text('message'),
+    nextRequestAt: timestamp('next_request_at', { withTimezone: true }).notNull(),
+    lastSuccessAt: timestamp('last_success_at', { withTimezone: true }),
+  },
+  (table) => [index('report_syncs_due_idx').on(table.status, table.nextRequestAt)],
+);
+export type ReportSync = typeof reportSyncs.$inferSelect;
+
+export const stagedOperations = pgTable(
+  'staged_operations',
+  {
+    shopId: text('shop_id')
+      .notNull()
+      .references(() => reportSyncs.shopId, { onDelete: 'cascade' }),
+    externalReportId: text('external_report_id').notNull(),
+    externalRowId: text('external_row_id').notNull(),
+    sourceRow: integer('source_row').notNull(),
+    data: jsonb('data').$type<ReportOperation>().notNull(),
+  },
+  (table) => [
+    uniqueIndex('staged_operations_row_uidx').on(
+      table.shopId,
+      table.externalReportId,
+      table.externalRowId,
+    ),
+  ],
 );

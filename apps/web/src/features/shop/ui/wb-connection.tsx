@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
+import { Link } from '@tanstack/react-router';
 import { CheckCircle, DotsThree, WarningCircle, X } from '@phosphor-icons/react';
 import { Badge, Button, TextField } from '@/shared/ui';
 import { useWbConnection, type ShopDto } from '../api/use-shop';
@@ -117,7 +118,11 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
       ) : (
         <p>Подключите доступ к финансовым отчётам Wildberries.</p>
       )}
-      <p>Отчёты пока загружаются вручную через Excel.</p>
+      {expires && !rejected && (
+        <p>
+          <Link to="/overview">Перейти к синхронизации отчётов</Link>
+        </p>
+      )}
       {!modal && feedback}
       {!modal && pending && <p role="status">Проверяем доступ в WB…</p>}
 

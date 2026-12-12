@@ -6,10 +6,13 @@ import {
   ExpenseCategorySchema,
   ReportOperationsResponseSchema,
   ReportsListResponseSchema,
+  SyncPeriodSchema,
+  SyncStatusSchema,
   UploadReportsResponseSchema,
 } from './reports.schema.js';
 import { listReportOperations, listShopReports, upsertParsedReports } from './reports.service.js';
 import { parseWbXlsx } from './wb-xlsx.parser.js';
+import { getSync, queueSync, runSync } from './reports-sync.service.js';
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
@@ -97,8 +100,54 @@ const uploadReportRoute = createRoute({
   },
 });
 
-export function createReportRoutes(getDb: () => AppDb) {
+const syncError = {
+  description: 'Sync unavailable',
+  content: { 'application/json': { schema: ErrorSchema } },
+};
+const syncStatusRoute = createRoute({
+  method: 'get',
+  path: '/sync',
+  responses: {
+    200: {
+      description: 'Latest sync for the active shop',
+      content: { 'application/json': { schema: z.object({ sync: SyncStatusSchema.nullable() }) } },
+    },
+    401: syncError,
+  },
+});
+const startSyncRoute = createRoute({
+  method: 'post',
+  path: '/sync',
+  request: {
+    body: { required: true, content: { 'application/json': { schema: SyncPeriodSchema } } },
+  },
+  responses: {
+    202: {
+      description: 'Queued weekly reports',
+      content: { 'application/json': { schema: SyncStatusSchema } },
+    },
+    400: syncError,
+    401: syncError,
+    409: syncError,
+  },
+});
+
+export function createReportRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
   const router = createRouter();
+
+  router.openapi(syncStatusRoute, async (context) => {
+    const db = getDb();
+    const shop = await findUserShop(db, getAuthUser(context).id);
+    return context.json({ sync: shop ? await getSync(db, shop) : null }, 200);
+  });
+  router.openapi(startSyncRoute, async (context) => {
+    const db = getDb();
+    const shop = await findUserShop(db, getAuthUser(context).id);
+    if (!shop) throw new HttpError(400, 'Сначала создайте магазин в настройках.');
+    const sync = await queueSync(db, shop, context.req.valid('json'));
+    void runSync(db, wbFetch, shop.id).catch(() => console.error('Failed to start WB sync'));
+    return context.json(sync, 202);
+  });
 
   router.openapi(listReportsRoute, async (context) => {
     const user = getAuthUser(context);

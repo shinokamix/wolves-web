@@ -51,7 +51,7 @@ function OperationList({ reportId, category }: { reportId: string; category: Exp
           <tbody>
             {operations.map((operation) => (
               <tr key={operation.sourceRow}>
-                <td className="source">№{operation.sourceRow}</td>
+                <td className="source">№{operation.externalRowId ?? operation.sourceRow}</td>
                 <td className="date">
                   {operation.occurredOn
                     ? formatDateRange(operation.occurredOn, operation.occurredOn)

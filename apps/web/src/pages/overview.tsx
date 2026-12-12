@@ -49,7 +49,7 @@ export default function OverviewPage() {
         <ShopSettingsForm
           shop={null}
           title="Настройте магазин Wildberries"
-          description="Укажите название магазина, затем загрузите отчёт реализации WB."
+          description="Укажите название магазина, затем подключите Wildberries или загрузите XLSX."
           submitLabel="Продолжить"
         />
       ) : reportsQuery.isPending ? (
@@ -67,7 +67,17 @@ export default function OverviewPage() {
           </Button>
         </div>
       ) : (
-        <OverviewDashboard reports={reportsQuery.data} />
+        <OverviewDashboard
+          reports={reportsQuery.data}
+          shopId={shop.id}
+          connection={
+            !shop.wbTokenExpiresAt
+              ? 'missing'
+              : shop.wbTokenRejected || Date.parse(shop.wbTokenExpiresAt) <= Date.now()
+                ? 'invalid'
+                : 'connected'
+          }
+        />
       )}
     </Dashboard>
   );

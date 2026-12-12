@@ -3,9 +3,8 @@ import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
 import type { ExpenseCategory, ReportSummaryDto, UploadedReportItemDto } from './reports.schema.js';
 import { HttpError } from '../../core/http.js';
-import { reportOperations, reports, type ReportRow } from './reports.tables.js';
-import type { ParsedReport } from './wb-xlsx.parser.js';
-import { calculatePayout } from './reports.calculation.js';
+import { reportOperations, reports, stagedOperations, type ReportRow } from './reports.tables.js';
+import { calculatePayout, type ParsedReport } from './reports.calculation.js';
 
 const OPERATIONS_PAGE_SIZE = 100;
 
@@ -36,16 +35,20 @@ export async function listShopReports(db: AppDb, shopId: string): Promise<Report
 }
 
 export async function upsertParsedReports(
-  db: AppDb,
-  params: {
-    shopId: string;
-    parsed: ParsedReport[];
-  },
+  db: Pick<AppDb, 'transaction'>,
+  params: { shopId: string } & (
+    | { parsed: ParsedReport[] }
+    | { staged: Omit<ParsedReport, 'operations'>[] }
+  ),
 ): Promise<UploadedReportItemDto[]> {
   return db.transaction(async (tx) => {
     const results: UploadedReportItemDto[] = [];
 
-    for (const item of params.parsed) {
+    const items =
+      'parsed' in params
+        ? params.parsed
+        : params.staged.map((report) => ({ ...report, operations: null }));
+    for (const item of items) {
       const id = crypto.randomUUID();
       const values = {
         periodStart: item.periodStart,
@@ -77,17 +80,34 @@ export async function upsertParsedReports(
       const created = saved.id === id;
       if (!created)
         await tx.delete(reportOperations).where(eq(reportOperations.reportId, saved.id));
-      // Keep inserts below PostgreSQL's parameter limit for large weekly reports.
-      for (let start = 0; start < item.operations.length; start += 1000) {
-        await tx.insert(reportOperations).values(
-          item.operations.slice(start, start + 1000).map((data) => ({
-            reportId: saved.id,
-            sourceRow: data.sourceRow,
-            data,
-          })),
+      if (item.operations === null) {
+        const inserted = await tx.insert(reportOperations).select(
+          tx
+            .select({
+              reportId: sql<string>`${saved.id}::text`.as('report_id'),
+              sourceRow: stagedOperations.sourceRow,
+              data: stagedOperations.data,
+            })
+            .from(stagedOperations)
+            .where(
+              and(
+                eq(stagedOperations.shopId, params.shopId),
+                eq(stagedOperations.externalReportId, item.externalReportId),
+              ),
+            ),
         );
+        if (inserted.count !== item.lineCount) throw new Error('Incomplete staged report');
+      } else {
+        for (let start = 0; start < item.operations.length; start += 1000) {
+          await tx.insert(reportOperations).values(
+            item.operations.slice(start, start + 1000).map((data) => ({
+              reportId: saved.id,
+              sourceRow: data.sourceRow,
+              data,
+            })),
+          );
+        }
       }
-
       results.push({
         ...toReportSummaryDto(saved),
         status: created ? 'created' : 'updated',

@@ -5,6 +5,7 @@ import { Badge, Button, Card, Hint, SelectField } from '@/shared/ui';
 import type { ReportSummary } from '../api/use-reports';
 import { buildOverview, changePercent, formatPercent } from '../model/overview';
 import { ReportUploadCard } from './report-upload-card';
+import { ReportSyncCard, type SyncCardProps } from './report-sync-card';
 import { ReportsTable } from './reports-table';
 import { OverviewExpenses } from './overview-expenses';
 import { OverviewTrend } from './overview-trend';
@@ -50,7 +51,11 @@ function Metric({
   );
 }
 
-export function OverviewDashboard({ reports }: { reports: ReportSummary[] }) {
+export function OverviewDashboard({
+  reports,
+  shopId,
+  connection,
+}: { reports: ReportSummary[] } & Pick<SyncCardProps, 'connection' | 'shopId'>) {
   const [selection, setSelection] = useState('last4');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const {
@@ -88,13 +93,18 @@ export function OverviewDashboard({ reports }: { reports: ReportSummary[] }) {
                 items={options}
               />
             )}
-            <Button className="upload-report" onClick={() => fileInputRef.current?.click()}>
+            <Button
+              variant="secondary"
+              className="upload-report"
+              onClick={() => fileInputRef.current?.click()}
+            >
               <UploadSimple size={16} />
-              Загрузить отчёт
+              Загрузить XLSX
             </Button>
           </div>
         )}
       </div>
+      <ReportSyncCard compact={hasReports} shopId={shopId} connection={connection} />
       <ReportUploadCard compact={hasReports} fileInputRef={fileInputRef} />
       {hasReports && (
         <div className="metrics">
@@ -128,21 +138,21 @@ export function OverviewDashboard({ reports }: { reports: ReportSummary[] }) {
           />
         </div>
       )}
-      <div className="charts">
-        <OverviewTrend
-          periods={selected}
-          previous={comparison?.periods}
-          onShowHistory={hasHistory ? () => setSelection('all') : undefined}
-        />
-        {hasReports && (
+      {hasReports && (
+        <div className="charts">
+          <OverviewTrend
+            periods={selected}
+            previous={comparison?.periods}
+            onShowHistory={hasHistory ? () => setSelection('all') : undefined}
+          />
           <OverviewExpenses
             key={active}
             reports={selectedReports}
             totals={current}
             onUpload={() => fileInputRef.current?.click()}
           />
-        )}
-      </div>
+        </div>
+      )}
       {hasReports && (
         <details className="report-archive">
           <summary>

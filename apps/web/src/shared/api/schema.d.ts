@@ -410,6 +410,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Latest sync for the active shop */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sync: {
+                                /** Format: date */
+                                dateFrom: string;
+                                /** Format: date */
+                                dateTo: string;
+                                /** @enum {string} */
+                                status: "queued" | "running" | "waiting" | "completed" | "failed";
+                                processedRows: number;
+                                created: number;
+                                updated: number;
+                                lastSuccessAt: string | null;
+                                nextRequestAt: string;
+                                message: string | null;
+                                preview: {
+                                    salesKopecks: number;
+                                    payoutKopecks: number;
+                                    unclassifiedCount: number;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Sync unavailable */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        dateFrom: string;
+                        /** Format: date */
+                        dateTo: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Queued weekly reports */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            dateFrom: string;
+                            /** Format: date */
+                            dateTo: string;
+                            /** @enum {string} */
+                            status: "queued" | "running" | "waiting" | "completed" | "failed";
+                            processedRows: number;
+                            created: number;
+                            updated: number;
+                            lastSuccessAt: string | null;
+                            nextRequestAt: string;
+                            message: string | null;
+                            preview: {
+                                salesKopecks: number;
+                                payoutKopecks: number;
+                                unclassifiedCount: number;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Sync unavailable */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Sync unavailable */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+                /** @description Sync unavailable */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports": {
         parameters: {
             query?: never;
@@ -509,6 +658,7 @@ export interface paths {
                             pageSize: number;
                             operations: {
                                 sourceRow: number;
+                                externalRowId?: string;
                                 occurredOn: string | null;
                                 operation: string;
                                 article: string | null;

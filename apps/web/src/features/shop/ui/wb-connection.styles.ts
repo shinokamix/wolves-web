@@ -40,6 +40,10 @@ export const Panel = styled(Card)`
       background: var(--subtle);
     }
   }
+  a {
+    color: var(--text);
+    text-underline-offset: 3px;
+  }
   .ok {
     color: var(--positive);
   }

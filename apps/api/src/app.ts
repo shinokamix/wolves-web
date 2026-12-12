@@ -102,7 +102,7 @@ export function createApp(deps: AppDeps = {}) {
 
   app.use('/api/reports', requireAuth);
   app.use('/api/reports/*', requireAuth);
-  app.route('/api/reports', createReportRoutes(getDb));
+  app.route('/api/reports', createReportRoutes(getDb, deps.wbFetch ?? fetch));
 
   app.use('/api/agent', requireAuth);
   app.use('/api/agent/*', requireAuth);

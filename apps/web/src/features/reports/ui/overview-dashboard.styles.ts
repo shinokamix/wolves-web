@@ -14,9 +14,6 @@ export const Dashboard = styled.div`
   &[data-empty='true'] .toolbar {
     grid-column: 1 / -1;
   }
-  &[data-empty='true'] .charts {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   h1,
   h2,

@@ -136,12 +136,13 @@ export function ReportUploadCard({ compact, fileInputRef }: ReportUploadCardProp
           }}
         >
           <FileXls size={34} weight="duotone" color="var(--muted)" />
-          <h2>{upload.isPending ? 'Загружаем отчёт…' : 'Загрузите первый отчёт Wildberries'}</h2>
+          <h2>{upload.isPending ? 'Загружаем отчёт…' : 'Загрузка из Excel'}</h2>
           <div className="dropzone-hint">
             Перетащите сюда одну или несколько детализаций XLSX из раздела «Финансовые отчёты» в
             кабинете WB.
           </div>
           <Button
+            variant="secondary"
             type="button"
             disabled={upload.isPending}
             onClick={() => fileInputRef.current?.click()}

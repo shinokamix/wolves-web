@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
 import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/http.js';
 import {
@@ -9,8 +9,9 @@ import {
 } from '../reports/index.js';
 import { findUserShop } from '../shops/index.js';
 import { turnSchema, type Turn } from './agent.schema.js';
-import { AnalystError, type createAnalyst } from './agent.service.js';
-import { requestLimits, turns } from './agent.tables.js';
+import type { createAnalyst } from './agent.service.js';
+import { AnalystError } from './agent.model.js';
+import { memories, requestLimits, turns } from './agent.tables.js';
 
 async function reserveRequest(db: AppDb, shopId: string) {
   const expired = sql`${requestLimits.startedAt} <= now() - interval '1 minute'`;
@@ -100,26 +101,41 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
     const db = getDb();
     const shop = await findUserShop(db, getAuthUser(context).id);
     if (!shop) throw new HttpError(400, 'Сначала создайте магазин.');
-    const reports = await listShopReports(db, shop.id);
-    if (!reports.length) throw new HttpError(400, 'Сначала загрузите отчёт Wildberries.');
     const { question } = context.req.valid('json');
     const byShop = eq(turns.shopId, shop.id);
     await reserveRequest(db, shop.id);
-    const recent = await db
-      .select({ plan: turns.plan })
-      .from(turns)
-      .where(byShop)
-      .orderBy(desc(turns.id))
-      .limit(8);
-    const { plan, answer, rows } = await analyst(
+    const [profile] = await db.select().from(memories).where(eq(memories.shopId, shop.id));
+    const previous = profile?.content ?? '';
+    const history = async (term?: string) =>
+      db
+        .select({
+          plan: turns.plan,
+          question: sql<string>`${turns.data}->>'question'`,
+          answer: sql<string>`left(${turns.data}->>'answer', 1200)`,
+        })
+        .from(turns)
+        .where(
+          and(
+            byShop,
+            term
+              ? sql`strpos(lower((${turns.data}->>'question') || ' ' || (${turns.data}->>'answer')), lower(${term})) > 0`
+              : undefined,
+          ),
+        )
+        .orderBy(desc(turns.id))
+        .limit(term ? 4 : 8);
+    const { plan, answer, rows, memory } = await analyst({
       question,
-      recent.map((turn) => turn.plan),
-      reports,
-      (ids, category) => countExpenseOperations(db, shop.id, ids, category),
-      (ids, metric) => groupArticleOperations(db, shop.id, ids, metric),
-    ).catch((error: unknown) => {
+      history,
+      memory: previous,
+      reports: () => listShopReports(db, shop.id),
+      stats: (ids, category) => countExpenseOperations(db, shop.id, ids, category),
+      articles: (ids, metric) => groupArticleOperations(db, shop.id, ids, metric),
+    }).catch((error: unknown) => {
       const reason = error instanceof AnalystError ? error.reason : 'unexpected';
       console.error('Analyst failed:', reason);
+      if (reason === 'rate_limit')
+        throw new HttpError(429, 'Достигнут лимит запросов GigaChat. Повторите позже.');
       if (reason === 'timeout')
         throw new HttpError(503, 'GigaChat не ответил вовремя. Попробуйте ещё раз.');
       if (reason === 'format')
@@ -131,10 +147,25 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
         throw new HttpError(503, 'GigaChat сейчас недоступен. Попробуйте позже.');
       throw new HttpError(503, 'Не удалось получить ответ AI. Повторите запрос.');
     });
-    const [saved] = await db
-      .insert(turns)
-      .values({ shopId: shop.id, plan, data: { question, answer, rows } })
-      .returning();
+    const [saved] = await db.transaction(async (tx) => {
+      if (memory !== previous) {
+        const updated = await tx
+          .insert(memories)
+          .values({ shopId: shop.id, content: memory })
+          .onConflictDoUpdate({
+            target: memories.shopId,
+            set: { content: memory },
+            setWhere: eq(memories.content, previous),
+          })
+          .returning({ shopId: memories.shopId });
+        if (!updated.length)
+          throw new HttpError(503, 'Память магазина изменилась. Повторите запрос.');
+      }
+      return tx
+        .insert(turns)
+        .values({ shopId: shop.id, plan, data: { question, answer, rows } })
+        .returning();
+    });
     if (!saved) throw new Error('Failed to save answer');
     return context.json(displayTurn(saved), 200);
   });

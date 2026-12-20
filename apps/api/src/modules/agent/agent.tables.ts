@@ -2,6 +2,13 @@ import { index, integer, jsonb, pgTable, serial, text, timestamp } from 'drizzle
 import { shops } from '../shops/index.js';
 import type { Plan, Turn } from './agent.schema.js';
 
+export const memories = pgTable('agent_memories', {
+  shopId: text('shop_id')
+    .primaryKey()
+    .references(() => shops.id, { onDelete: 'cascade' }),
+  content: text('content').notNull(),
+});
+
 export const requestLimits = pgTable('agent_request_limits', {
   shopId: text('shop_id')
     .primaryKey()

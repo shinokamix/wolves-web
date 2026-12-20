@@ -4,6 +4,8 @@
     "target": "ES2023",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    // Keep LangGraph's zod/v4 augmentation separate from Hono's CommonJS zod types.
+    "paths": { "zod/v4": ["../../node_modules/zod/v4/index.js"] },
     "outDir": "dist",
     "rootDir": "src",
     "types": ["node"]

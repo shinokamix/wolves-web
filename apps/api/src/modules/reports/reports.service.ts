@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
 import type {
   ExpenseCategory,
@@ -132,57 +132,6 @@ export async function upsertParsedReports(
 
     return results;
   });
-}
-
-export async function groupArticleOperations(
-  db: AppDb,
-  shopId: string,
-  reportIds: string[],
-  metric: 'sales' | 'payout' | 'expenses' | ExpenseCategory,
-) {
-  const data = reportOperations.data;
-  const article = sql<string | null>`nullif(trim(${data}->>'article'), '')`;
-  const sales = sql`(${data}->>'salesKopecks')::bigint`;
-  const payout = sql`(${data}->>'payoutKopecks')::bigint`;
-  const amount =
-    metric === 'sales'
-      ? sales
-      : metric === 'payout'
-        ? payout
-        : metric === 'expenses'
-          ? sql`${sales} - ${payout}`
-          : sql`(${data}->'breakdown'->>${metric})::bigint`;
-  return db
-    .select({
-      reportId: reportOperations.reportId,
-      article,
-      entries: count(),
-      kopecks: sql<number>`sum(${amount})`.mapWith(Number),
-      reversals: sql<number>`sum(greatest(-${sales}, 0))`.mapWith(Number),
-    })
-    .from(reportOperations)
-    .innerJoin(reports, eq(reports.id, reportOperations.reportId))
-    .where(and(eq(reports.shopId, shopId), inArray(reports.id, reportIds)))
-    .groupBy(reportOperations.reportId, article);
-}
-
-export async function countExpenseOperations(
-  db: AppDb,
-  shopId: string,
-  reportIds: string[],
-  category: ExpenseCategory,
-) {
-  const amount = sql`(${reportOperations.data}->'breakdown'->>${category})::bigint`;
-  return db
-    .select({
-      reportId: reportOperations.reportId,
-      entries: count(),
-      kopecks: sql<number>`sum(${amount})`.mapWith(Number),
-    })
-    .from(reportOperations)
-    .innerJoin(reports, eq(reports.id, reportOperations.reportId))
-    .where(and(eq(reports.shopId, shopId), inArray(reports.id, reportIds), sql`${amount} <> 0`))
-    .groupBy(reportOperations.reportId);
 }
 
 export async function listReportOperations(

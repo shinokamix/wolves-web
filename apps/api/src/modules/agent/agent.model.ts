@@ -25,6 +25,7 @@ class PrivateGigaChat extends GigaChat {
         return {
           name: tool.name,
           description: tool.description,
+          ...('extras' in tool ? tool.extras : {}),
           parameters: z.toJSONSchema(tool.schema, { target: 'draft-7', unrepresentable: 'any' }),
         };
       }),

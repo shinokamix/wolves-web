@@ -1,6 +1,6 @@
 import { index, integer, jsonb, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 import { shops } from '../shops/index.js';
-import type { Plan, Turn } from './agent.schema.js';
+import type { Turn } from './agent.schema.js';
 
 export const memories = pgTable('agent_memories', {
   shopId: text('shop_id')
@@ -24,7 +24,10 @@ export const turns = pgTable(
     shopId: text('shop_id')
       .notNull()
       .references(() => shops.id, { onDelete: 'cascade' }),
-    plan: jsonb('plan').$type<Plan>().notNull(),
+    // Existing turns use this column to distinguish stored series from visible charts.
+    context: jsonb('plan')
+      .$type<{ sources?: Record<string, string[]>; visualization?: string }>()
+      .notNull(),
     data: jsonb('data').$type<Omit<Turn, 'id'>>().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

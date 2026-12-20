@@ -2,24 +2,14 @@ import { AIMessage, HumanMessage, isToolMessage } from '@langchain/core/messages
 import { createDeepAgent } from 'deepagents';
 import { createMiddleware, tool, type ToolRuntime } from 'langchain';
 import { z } from 'zod';
-import type { Plan } from './agent.schema.js';
+import { answerFrom } from './agent.answer.js';
 import { loadSkills, memoryFiles, memoryPath, readMemory } from './agent.memory.js';
-import { AnalystError, createModel } from './agent.model.js';
+import { createModel } from './agent.model.js';
 import { systemPrompt } from './agent.prompt.js';
-import { createAnalysis, reportTools, type ReportSource } from './tools/reports.js';
+import { reportTools, type Analytics } from './tools/reports.js';
 
-type History = (term?: string) => Promise<Array<{ question: string; answer: string; plan: Plan }>>;
-type AnalystRequest = ReportSource & { question: string; history: History; memory: string };
-
-// Report figures come exclusively from the calculation engine. In conversation
-// the model may repeat a user's stated target, including its original unit.
-function summaryText(text: string, profile: string) {
-  // Only plain text is displayable. A serialized tool call is never an answer.
-  if (text.includes('<') || text.includes('>')) return '';
-  const values = /[+−-]?\d+(?:[.,\p{Zs}]\d+)*(?:\p{Zs}*[%₽])?|₽/gu;
-  const known = new Set(profile.match(values));
-  return (text.match(values) ?? []).every((value) => known.has(value)) ? text : '';
-}
+type History = (term?: string) => Promise<Array<{ question: string; answer: string }>>;
+type AnalystRequest = { analytics: Analytics; question: string; history: History; memory: string };
 
 // History contains only human/AI pairs. Tool messages belong to the current run.
 const toolBudget = 6;
@@ -54,7 +44,8 @@ export function createAnalyst() {
     tools: [...reportTools, searchHistory],
     contextSchema: z.object({
       history: z.custom<History>(),
-      analysis: z.custom<ReturnType<typeof createAnalysis>>(),
+      analytics: z.custom<Analytics>(),
+      nextRef: z.custom<() => string>(),
     }),
     middleware: [toolPolicy],
     skills: ['/skills/'],
@@ -64,34 +55,24 @@ export function createAnalyst() {
       { operations: ['write'], paths: ['/**'], mode: 'deny' },
     ],
   });
-  return async ({ question, history, memory, ...source }: AnalystRequest) => {
-    const analysis = createAnalysis(source);
+  return async ({ question, history, memory, analytics }: AnalystRequest) => {
+    let sequence = 0;
     const recent = await history();
     const messages = recent
       .toReversed()
-      .flatMap((turn) => [
-        new HumanMessage(turn.question),
-        new AIMessage(
-          turn.plan.metric === 'conversation'
-            ? turn.answer
-            : `${turn.answer}\nПараметры расчёта: ${JSON.stringify(turn.plan)}`,
-        ),
-      ]);
+      .flatMap((turn) => [new HumanMessage(turn.question), new AIMessage(turn.answer)]);
     const result = await agent.invoke(
       {
         messages: [...messages, new HumanMessage(question)],
         files: { ...skills, ...memoryFiles(memory) },
       },
-      { recursionLimit: 100, context: { analysis, history } },
+      {
+        recursionLimit: 100,
+        context: { analytics, history, nextRef: () => String.fromCharCode(65 + sequence++) },
+      },
     );
-    const { plan, rows, details, hasData } = analysis.result();
-    const text = result.messages.at(-1)?.text.trim() ?? '';
     const updatedMemory = readMemory(result.files?.[memoryPath]);
-    const summary =
-      (details.length && !hasData ? '' : summaryText(text, details.length ? '' : memory)) ||
-      (updatedMemory !== memory ? 'Память магазина обновлена.' : '');
-    const answer = [summary, ...details].filter(Boolean).join('\n\n');
-    if (!answer) throw new AnalystError('format');
-    return { plan, answer, rows, memory: updatedMemory };
+    const response = answerFrom(result.messages, updatedMemory !== memory);
+    return { ...response, memory: updatedMemory };
   };
 }

@@ -2,11 +2,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
 import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/http.js';
-import {
-  countExpenseOperations,
-  groupArticleOperations,
-  listShopReports,
-} from '../reports/index.js';
+import { createAnalytics } from '../reports/index.js';
 import { findUserShop } from '../shops/index.js';
 import { turnSchema, type Turn } from './agent.schema.js';
 import type { createAnalyst } from './agent.service.js';
@@ -30,9 +26,9 @@ async function reserveRequest(db: AppDb, shopId: string) {
   if (!reserved) throw new HttpError(429, 'Слишком много вопросов. Попробуйте через минуту.');
 }
 
-function displayTurn({ id, plan, data }: typeof turns.$inferSelect): Turn {
+function displayTurn({ id, context, data }: typeof turns.$inferSelect): Turn {
   const { question, answer, rows } = data;
-  return { id, question, answer, rows: plan.visualization === 'chart' ? rows : [] };
+  return { id, question, answer, rows: context.visualization === 'none' ? [] : rows };
 }
 
 const historyRoute = createRoute({
@@ -109,7 +105,6 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
     const history = async (term?: string) =>
       db
         .select({
-          plan: turns.plan,
           question: sql<string>`${turns.data}->>'question'`,
           answer: sql<string>`left(${turns.data}->>'answer', 1200)`,
         })
@@ -124,13 +119,11 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
         )
         .orderBy(desc(turns.id))
         .limit(term ? 4 : 8);
-    const { plan, answer, rows, memory } = await analyst({
+    const { answer, rows, memory, sources } = await analyst({
       question,
       history,
       memory: previous,
-      reports: () => listShopReports(db, shop.id),
-      stats: (ids, category) => countExpenseOperations(db, shop.id, ids, category),
-      articles: (ids, metric) => groupArticleOperations(db, shop.id, ids, metric),
+      analytics: createAnalytics(db, shop.id),
     }).catch((error: unknown) => {
       const reason = error instanceof AnalystError ? error.reason : 'unexpected';
       console.error('Analyst failed:', reason);
@@ -163,7 +156,7 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
       }
       return tx
         .insert(turns)
-        .values({ shopId: shop.id, plan, data: { question, answer, rows } })
+        .values({ shopId: shop.id, context: { sources }, data: { question, answer, rows } })
         .returning();
     });
     if (!saved) throw new Error('Failed to save answer');

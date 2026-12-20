@@ -1,121 +1,132 @@
 import { tool, type ToolRuntime } from 'langchain';
-import type { ReportSummaryDto } from '../../reports/index.js';
-import { planSchema, type Plan } from '../agent.schema.js';
+import { z } from 'zod';
 import {
-  analyze,
-  groupPeriods,
-  operationWarning,
-  selectPeriods,
-  type ExpenseStats,
-  type Facts,
-} from '../agent.analysis.js';
-import { inspectArticles, type ArticleStats } from '../agent.articles.js';
+  metricsQuery,
+  operationsQuery,
+  type createAnalytics,
+  type AnalyticsResult,
+} from '../../reports/index.js';
 
-type Finding = { plan: Plan; facts: Facts; content: string };
-const query = planSchema.extend({
-  period: planSchema.shape.period.describe(
-    'latest — последний период, previous — предыдущий, compare — два разных периода, trend — динамика, all — все периоды вместе.',
-  ),
-  visualization: planSchema.shape.visualization.describe(
-    'chart для запрошенного графика этого показателя, иначе none.',
-  ),
-});
-const overviewSchema = query.omit({ view: true, article: true }).extend({
-  metric: planSchema.shape.metric
-    .exclude(['conversation', 'unsupported'])
-    .describe(
-      'summary — продажи, расходы и выплата вместе. sales — продажи, payout — начисление к выплате.',
-    ),
-});
-const productsSchema = query.extend({
-  metric: planSchema.shape.metric.exclude(['conversation', 'unsupported', 'profit']),
-  view: planSchema.shape.view.exclude(['overview']),
-});
-
-function render({ context, detail, warning }: Facts) {
-  return [context, detail, warning.trim()].filter(Boolean).join('\n\n');
-}
-
-export type ReportSource = {
-  reports: () => Promise<ReportSummaryDto[]>;
-  stats: ExpenseStats;
-  articles: ArticleStats;
+export type Analytics = ReturnType<typeof createAnalytics>;
+type Runtime = ToolRuntime<unknown, { analytics: Analytics; nextRef: () => string }>;
+export type Evidence = {
+  ref: string;
+  result: AnalyticsResult | Awaited<ReturnType<Analytics['overview']>> | string;
 };
 
-export function createAnalysis({ reports, stats, articles }: ReportSource) {
-  let periodsByDate: Promise<ReturnType<typeof groupPeriods>> | undefined;
-  const findings: Finding[] = [];
-  async function calculate(plan: Plan) {
-    periodsByDate ??= reports().then(groupPeriods);
-    const groups = await periodsByDate;
-    if (plan.view === 'returns') plan.metric = 'sales';
-    if (findings.some((item) => item.plan.visualization === 'chart' && item.facts.rows.length))
-      plan.visualization = 'none';
-    const periods = selectPeriods(plan, groups);
-    let facts: Facts;
-    if (!groups.length) {
-      facts = { context: 'Для расчёта загрузите отчёт Wildberries.', warning: '', rows: [] };
-    } else if (plan.view === 'overview') {
-      facts = await analyze(plan, periods, stats);
-    } else {
-      const { text, rows } = await inspectArticles(plan, periods, articles);
-      facts = {
-        context: text,
-        rows,
-        warning: operationWarning(periods.flatMap(([, items]) => items)),
-      };
-    }
-    const content = render(facts);
-    const previous = findings.find((item) => item.content === content);
-    if (previous) {
-      if (plan.visualization === 'chart') previous.plan.visualization = 'chart';
-      return 'Этот результат уже получен. Проверь другой показатель или заверши ответ.';
-    }
-
-    findings.push({ plan: { ...plan, focus: facts.focus }, facts, content });
-    return JSON.stringify({ result: content, focus: facts.focus });
-  }
-  function result() {
-    const chart = findings.find(
-      (item) => item.plan.visualization === 'chart' && item.facts.rows.length,
-    );
-    const last = findings.at(-1);
-    const plan: Plan =
-      chart?.plan ??
-      (last
-        ? { ...last.plan, visualization: 'none' }
-        : {
-            metric: 'conversation',
-            period: 'all',
-            view: 'overview',
-            goal: 'answer',
-            visualization: 'none',
-          });
-
-    return {
-      plan,
-      hasData: findings.some((item) => item.facts.rows.length > 0),
-      rows: chart?.facts.rows ?? [],
-      details: findings.map(({ content }) => content),
-    };
-  }
-  return { calculate, result };
+function evidence({ context }: Runtime, result: Evidence['result']): [string, Evidence] {
+  const ref = context.nextRef();
+  const content =
+    typeof result === 'object' && 'rows' in result
+      ? {
+          current: [...new Set(result.sources.map((s) => s.periodStart + ' — ' + s.periodEnd))],
+          previous: [
+            ...new Set(result.previousSources?.map((s) => s.periodStart + ' — ' + s.periodEnd)),
+          ],
+          unit: 'RUB',
+          filters: result.filters,
+          rows: result.rows.map(({ label, current, previous, delta }) => ({
+            label,
+            current: rubles(current),
+            previous: rubles(previous),
+            delta: rubles(delta),
+          })),
+          offset: result.offset,
+          totalRows: result.totalRows,
+          warnings: result.warnings,
+        }
+      : result;
+  return [
+    JSON.stringify(typeof result === 'string' ? { error: result } : { ref, result: content }),
+    { ref, result },
+  ];
 }
-
-type Runtime = ToolRuntime<unknown, { analysis: ReturnType<typeof createAnalysis> }>;
+function rubles(amounts?: Record<string, number>) {
+  if (!amounts) return undefined;
+  return Object.fromEntries(Object.entries(amounts).map(([key, value]) => [key, value / 100]));
+}
 export const reportTools = [
   tool(
-    (input, { context }: Runtime) => context.analysis.calculate({ ...input, view: 'overview' }),
+    async (_, runtime: Runtime) => evidence(runtime, await runtime.context.analytics.overview()),
     {
-      name: 'report',
+      name: 'get_data_overview',
       description:
-        'Сводка, расходы, сравнение периодов, динамика и причины изменений по отчётам WB.',
-      schema: overviewSchema,
+        'Доступные отчётные периоды WB, число артикулов и полнота данных. Используй, если нужно выяснить доступность данных.',
+      schema: z.object({}),
+      responseFormat: 'content_and_artifact',
     },
   ),
-  tool((input, { context }: Runtime) => context.analysis.calculate(input), {
-    name: 'products',
-    description: 'Разбивка по товарам (articles), возвраты (returns) или точный артикул (article).',
-    schema: productsSchema,
-  }),
+  tool(
+    async (input, runtime: Runtime) =>
+      evidence(runtime, await runtime.context.analytics.query(input)),
+    {
+      name: 'query_metrics',
+      description:
+        'Итоги, динамика и сравнение. Для любого вопроса об изменении используй compareWith=previous. В metrics укажи, что показать, в filters — по чему отбирать. Все суммы в рублях, включая фильтры.',
+      extras: {
+        few_shot_examples: [
+          {
+            request: 'Почему у товара A12 снизилось начисление?',
+            params: {
+              period: 'latest',
+              groupBy: 'article',
+              articles: ['A12'],
+              metrics: [
+                'sales',
+                'payout',
+                'commission',
+                'logistics',
+                'storage',
+                'deductions',
+                'penalties',
+                'acceptance',
+                'adjustments',
+              ],
+              compareWith: 'previous',
+            },
+          },
+          {
+            request: 'Покажи логистику товаров с продажами выше 500 рублей',
+            params: {
+              period: 'latest',
+              groupBy: 'article',
+              metrics: ['logistics'],
+              filters: [{ metric: 'sales', field: 'current', op: 'gt', value: 500 }],
+            },
+          },
+          {
+            request: 'У каких товаров выросла комиссия?',
+            params: {
+              period: 'latest',
+              groupBy: 'article',
+              metrics: ['commission'],
+              compareWith: 'previous',
+              filters: [{ metric: 'commission', field: 'delta', op: 'gt', value: 0 }],
+            },
+          },
+        ],
+      },
+      schema: metricsQuery,
+      responseFormat: 'content_and_artifact',
+    },
+  ),
+  tool(
+    async (input, runtime: Runtime) =>
+      evidence(runtime, await runtime.context.analytics.operations(input)),
+    {
+      name: 'get_operations',
+      description:
+        'Проверить отдельные строки исходных отчётов WB с датой, артикулом, номером отчёта и строки. Для итогов используй query_metrics.',
+      schema: operationsQuery,
+      extras: {
+        few_shot_examples: [
+          {
+            request: 'Проверь списания за хранение по B42',
+            params: { article: 'B42', period: 'latest', metric: 'storage' },
+          },
+        ],
+      },
+      responseFormat: 'content_and_artifact',
+    },
+  ),
 ];

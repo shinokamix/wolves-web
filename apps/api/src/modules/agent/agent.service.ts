@@ -10,7 +10,6 @@ import {
   groupPeriods,
   labels,
   operationWarning,
-  rub,
   selectPeriods,
   type ExpenseStats,
   type Facts,
@@ -99,9 +98,14 @@ export function createAnalyst() {
           description: 'answer для фактов, explain для причин, improve для рекомендаций',
         },
         view: { type: 'string', enum: planSchema.shape.view.options, description: 'Вид разбора' },
+        visualization: {
+          type: 'string',
+          enum: planSchema.shape.visualization.options,
+          description: 'chart только по явной просьбе показать график, иначе none',
+        },
         article: { type: 'string', description: 'Точный артикул из вопроса для article' },
       },
-      required: ['metric', 'period', 'goal', 'view'],
+      required: ['metric', 'period', 'goal', 'view', 'visualization'],
     },
   });
   async function planRequest({ question, history, reports }: typeof Research.State) {
@@ -118,8 +122,9 @@ export function createAnalyst() {
       [
         'system',
         `Выбери показатель и цель нового вопроса. «Что улучшить?», «что проверить?», советы, выводы, подробный разбор, оценка магазина и поиск проблем — improve. «Почему?», причины изменений — explain. Иначе answer. Не наследуй цель.
-Отчёт: summary, начисление: payout, прибыль: profit, расходы: expenses. Приветствие, тест, возможности: conversation. Недоступные даты, прогнозы и постороннее: unsupported. Без показателя для советов или причин — summary, для уточнения учитывай контекст.
+Отчёт: summary, начисление: payout, прибыль: profit, расходы: expenses. Разбивка расходов по статьям без запроса причин или советов — expenses, overview, answer. Приветствие, тест, возможности: conversation. Недоступные даты, прогнозы и постороннее: unsupported. Без показателя для советов или причин — summary, для уточнения учитывай контекст.
 Вид: overview по умолчанию, articles для разбора по товарам, article для конкретного артикула (скопируй код дословно), returns для возвратов и сторно продаж с metric sales. Исключения товаров и гипотетические пересчёты — unsupported.
+Визуализация: chart только если в текущем вопросе явно просят график, диаграмму или визуализацию. Для динамики, сравнения и разбивки без такой просьбы, а также при отказе от графика — none.
 За неделю latest, предыдущая previous, сравнение compare, динамика trend. Без периода для советов и причин latest, иначе all. При уточнении сохрани показатель и период, для найденной статьи используй focus. Для продолжения сравнения последнего периода с предыдущим выбери compare. Прошлый расчёт: ${JSON.stringify(context ?? null)}.`,
       ],
       ['human', question],
@@ -202,31 +207,13 @@ export function createAnalyst() {
     stats: ExpenseStats,
     articles: ArticleStats,
   ) => {
-    const { plan, answer, facts, periods } = await graph.invoke({
+    const { plan, answer, facts } = await graph.invoke({
       question,
       history,
       reports,
       stats,
       articles,
     });
-    const sources = periods.flatMap(([label, batch]) =>
-      batch.map(
-        (report) =>
-          `WB №${report.externalReportId} · ${label} · строк: ${report.lineCount}\nПродажи: ${rub(report.salesKopecks)} · Расходы: ${rub(report.salesKopecks - report.payoutKopecks)} · К выплате: ${rub(report.payoutKopecks)}`,
-      ),
-    );
-    const suggestions: string[] = [];
-    if (plan.view === 'overview' && facts.rows.length && !(facts.focus && plan.goal !== 'answer'))
-      suggestions.push('Разбери этот показатель по артикулам');
-    suggestions.push(
-      plan.metric === 'sales' ? 'Покажи возвраты по товарам' : 'Сравни продажи за два периода',
-    );
-    return {
-      plan,
-      answer,
-      rows: facts.rows,
-      sources: facts.rows.length || plan.focus ? sources : [],
-      suggestions,
-    };
+    return { plan, answer, rows: facts.rows };
   };
 }

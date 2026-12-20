@@ -31,7 +31,7 @@ const Container = styled.section`
     gap: 12px;
     padding: 36px 24px;
     border: 1px dashed var(--border);
-    border-radius: calc(var(--radius) * 2);
+    border-radius: var(--radius-panel);
     background: var(--bg);
     text-align: center;
   }

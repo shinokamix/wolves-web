@@ -162,7 +162,8 @@ export const Dashboard = styled.div`
   }
   .report-archive {
     border: 1px solid var(--border);
-    border-radius: calc(var(--radius) * 2);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-control);
     background: var(--surface);
     overflow: hidden;
   }
@@ -249,7 +250,8 @@ export const Dashboard = styled.div`
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
       border: 1px solid var(--border);
-      border-radius: calc(var(--radius) * 2);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--shadow-control);
       background: var(--surface);
       padding: 0 16px;
     }
@@ -261,6 +263,7 @@ export const Dashboard = styled.div`
       padding: 14px 0;
       border: 0;
       border-radius: 0;
+      box-shadow: none;
     }
     .metric-card + .metric-card {
       border-top: 1px solid var(--border);

@@ -11,11 +11,14 @@ const Composer = styled.form`
   align-items: flex-end;
   gap: 8px;
   padding: 6px 6px 6px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  background: var(--surface) padding-box;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-control);
   &:focus-within {
-    border-color: var(--muted);
+    border-color: var(--ring);
+    box-shadow: var(--shadow-focus);
+    outline: 2px solid transparent;
   }
   textarea {
     flex: 1;

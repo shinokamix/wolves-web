@@ -6,10 +6,12 @@ export const Badge = styled.span`
   justify-content: center;
   gap: 4px;
   flex-shrink: 0;
-  padding: 3px 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 11px;
+  min-height: 20px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--subtle);
+  font-size: 12px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;

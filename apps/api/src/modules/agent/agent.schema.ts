@@ -20,6 +20,7 @@ export const planSchema = z.object({
   period: z.enum(['all', 'latest', 'previous', 'compare', 'trend']),
   goal: z.enum(['answer', 'explain', 'improve']),
   view: z.enum(['overview', 'articles', 'article', 'returns']),
+  visualization: z.enum(['none', 'chart']),
   article: z.string().max(200).optional(),
 });
 
@@ -32,8 +33,6 @@ export const turnSchema = z.object({
   question: z.string(),
   answer: z.string(),
   rows: z.array(z.object({ label: z.string(), kopecks: z.number().int() })),
-  sources: z.array(z.string()).optional(),
-  suggestions: z.array(z.string()).optional(),
 });
 
 export type Turn = z.infer<typeof turnSchema>;

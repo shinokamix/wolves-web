@@ -98,7 +98,8 @@ export const Popup = styled(Dialog.Popup)`
   overflow: auto;
   background: var(--surface);
   color: var(--text);
-  border-radius: calc(var(--radius) * 2);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-popup);
   padding: 24px;
   z-index: 101;
   font-size: 13px;

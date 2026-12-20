@@ -4,7 +4,7 @@ import styled from '@emotion/styled';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { authClient } from '@/shared/api/auth-client';
-import { Button, TextField } from '@/shared/ui';
+import { Button, Card, TextField } from '@/shared/ui';
 
 export interface AuthFormProps {
   mode: 'login' | 'register';
@@ -22,9 +22,6 @@ const AuthShell = styled.main`
     width: 100%;
     max-width: 380px;
     padding: 24px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
   }
 
   h1 {
@@ -174,7 +171,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <AuthShell>
-      <section>
+      <Card>
         <header>
           <h1>{isRegister ? 'Создать аккаунт' : 'Вход в аккаунт'}</h1>
           <p>
@@ -265,7 +262,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             </span>
           )}
         </footer>
-      </section>
+      </Card>
     </AuthShell>
   );
 }

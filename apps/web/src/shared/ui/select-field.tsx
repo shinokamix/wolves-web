@@ -2,21 +2,15 @@ import React from 'react';
 import styled from '@emotion/styled';
 import { Select } from '@base-ui/react/select';
 import { CaretDown, Check } from '@phosphor-icons/react';
+import { fieldStyles } from './field-styles';
 
 const Trigger = styled(Select.Trigger)`
+  ${fieldStyles}
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 36px;
-  min-width: 0;
   max-width: 100%;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 13px;
   cursor: pointer;
   [data-slot='select-value'] {
     overflow: hidden;
@@ -27,13 +21,8 @@ const Trigger = styled(Select.Trigger)`
     flex-shrink: 0;
     color: var(--muted);
   }
-  &:hover,
-  &[data-popup-open] {
-    background: var(--subtle);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
+  &:hover:not([data-disabled]) {
+    background-color: var(--subtle);
   }
 `;
 const Popup = styled(Select.Popup)`
@@ -44,19 +33,20 @@ const Popup = styled(Select.Popup)`
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  background: var(--surface);
+  background: var(--surface) padding-box;
+  box-shadow: var(--shadow-popup);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--control-font);
   outline: none;
   .item {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    min-height: 32px;
+    min-height: var(--control-height);
     padding: 6px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     outline: none;
   }

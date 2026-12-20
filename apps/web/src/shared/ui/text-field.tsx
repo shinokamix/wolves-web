@@ -2,6 +2,7 @@ import React from 'react';
 import { Field } from '@base-ui/react/field';
 import { Input } from '@base-ui/react/input';
 import styled from '@emotion/styled';
+import { fieldStyles } from './field-styles';
 
 const Root = styled(Field.Root)`
   display: flex;
@@ -20,30 +21,16 @@ const Root = styled(Field.Root)`
   }
 
   input {
+    ${fieldStyles}
     width: 100%;
-    height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
+  }
+
+  input::placeholder {
+    color: var(--muted);
   }
 
   .control:has(.end) input {
     padding-right: 36px;
-  }
-
-  input:focus {
-    outline: none;
-    border-color: var(--text);
-  }
-
-  input[data-invalid] {
-    border-color: var(--danger);
-  }
-
-  input:disabled {
-    background: var(--subtle);
-    color: var(--muted);
   }
 
   .end {

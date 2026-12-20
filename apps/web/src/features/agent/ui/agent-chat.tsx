@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { ArrowDown, Sparkle } from '@phosphor-icons/react';
-import { Button } from '@/shared/ui';
+import { Button, Card } from '@/shared/ui';
 import { formatRubExact } from '@/shared/lib/format';
 import { useAgent } from '../api/use-agent';
 import { PromptInput } from './prompt-input';
@@ -52,30 +52,6 @@ const Chat = styled.section`
     overflow-y: auto;
     text-align: center;
   }
-  details {
-    margin-top: 12px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  summary {
-    cursor: pointer;
-    font-weight: 500;
-  }
-  .brief {
-    width: min(720px, 100% - 32px);
-    margin: 12px auto;
-    padding: 10px 14px;
-    background: var(--subtle);
-    border-radius: var(--radius);
-    text-align: left;
-    max-height: 32%;
-    overflow-y: auto;
-    color: var(--text);
-  }
-  .brief p {
-    margin-top: 6px;
-    font-variant-numeric: tabular-nums;
-  }
   .suggestions {
     display: flex;
     flex-wrap: wrap;
@@ -114,7 +90,7 @@ const Chat = styled.section`
     margin: 12px 0 24px auto;
     padding: 10px 16px;
     background: var(--subtle);
-    border-radius: 9px;
+    border-radius: var(--radius-panel);
   }
   article,
   .pending {
@@ -131,9 +107,6 @@ const Chat = styled.section`
   .chart {
     margin-top: 14px;
     padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
   }
   .row {
     display: flex;
@@ -211,44 +184,25 @@ export function AgentChat({ shopId }: { shopId: string }) {
   if (chat.isError)
     return <Button onClick={() => void chat.refetch()}>Повторить загрузку диалога</Button>;
   const empty = !turns?.length && !ask.isPending;
-  const { brief, aiEnabled } = chat.data;
-  const summary = brief && (
-    <details className="brief" open={empty}>
-      <summary>Сводка · {brief.label}</summary>
-      <p>{brief.text}</p>
-    </details>
-  );
-  const suggestions = (questions: string[]) =>
-    aiEnabled &&
-    !ask.isPending && (
-      <div className="suggestions">
-        {questions.map((question) => (
-          <Button
-            key={question}
-            variant="secondary"
-            onClick={() => {
-              pinned.current = true;
-              ask.mutate(question);
-            }}
-          >
-            {question}
-          </Button>
-        ))}
-      </div>
-    );
   return (
     <Chat aria-label="AI-аналитик" data-slot="agent-chat" data-empty={empty}>
-      {!empty && summary}
       {empty ? (
         <div className="welcome">
           <Sparkle size={32} weight="duotone" />
           <h1>Что разберём сегодня?</h1>
-          {summary}
-          {suggestions([
-            'Что проверить в последнем отчёте?',
-            'Разбери расходы по статьям',
-            'Покажи продажи по артикулам',
-          ])}
+          {chat.data.aiEnabled && (
+            <div className="suggestions">
+              {[
+                'Что проверить в последнем отчёте?',
+                'Разбери расходы по статьям',
+                'Покажи продажи по артикулам',
+              ].map((question) => (
+                <Button key={question} variant="secondary" onClick={() => ask.mutate(question)}>
+                  {question}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className="history">
@@ -266,7 +220,7 @@ export function AgentChat({ shopId }: { shopId: string }) {
                     </strong>
                     <p>{turn.answer}</p>
                     {turn.rows.length > 0 && (
-                      <div className="chart">
+                      <Card className="chart" aria-label="Разбивка по суммам">
                         {turn.rows.map((row) => (
                           <React.Fragment key={row.label}>
                             <div className="row">
@@ -281,22 +235,8 @@ export function AgentChat({ shopId }: { shopId: string }) {
                             </div>
                           </React.Fragment>
                         ))}
-                      </div>
+                      </Card>
                     )}
-                    {!!turn.sources?.length && (
-                      <details>
-                        <summary>Отчёты и расчёт · {turn.sources.length}</summary>
-                        <p>
-                          Продажи учитывают возвраты. Выплата — продажи за вычетом расходов WB с
-                          корректировками, не чистая прибыль.
-                        </p>
-                        {turn.sources.map((source) => (
-                          <p key={source}>{source}</p>
-                        ))}
-                      </details>
-                    )}
-                    {turn === turns.at(-1) &&
-                      suggestions(turn.suggestions ?? ['Что проверить в последнем отчёте?'])}
                   </article>
                 );
               })}

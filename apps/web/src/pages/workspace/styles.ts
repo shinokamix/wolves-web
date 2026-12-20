@@ -156,6 +156,7 @@ export const workspaceStyles = css`
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
+    box-shadow: var(--shadow-popup);
   }
 
   [data-slot='user-menu-card'] {

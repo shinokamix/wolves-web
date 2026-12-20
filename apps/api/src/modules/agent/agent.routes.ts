@@ -7,9 +7,8 @@ import {
   groupArticleOperations,
   listShopReports,
 } from '../reports/index.js';
-import { shopBrief } from './agent.analysis.js';
 import { findUserShop } from '../shops/index.js';
-import { turnSchema } from './agent.schema.js';
+import { turnSchema, type Turn } from './agent.schema.js';
 import { AnalystError, type createAnalyst } from './agent.service.js';
 import { requestLimits, turns } from './agent.tables.js';
 
@@ -30,13 +29,9 @@ async function reserveRequest(db: AppDb, shopId: string) {
   if (!reserved) throw new HttpError(429, 'Слишком много вопросов. Попробуйте через минуту.');
 }
 
-function wantsChart(question: string, count: number) {
-  return (
-    (count > 1 || /график|диаграмм|визуализиру/iu.test(question)) &&
-    !/без\s+(?:график|диаграмм)|не\s+(?:нуж|надо|показывай|строй|добавляй|рисуй)|только текст/iu.test(
-      question,
-    )
-  );
+function displayTurn({ id, plan, data }: typeof turns.$inferSelect): Turn {
+  const { question, answer, rows } = data;
+  return { id, question, answer, rows: plan.visualization === 'chart' ? rows : [] };
 }
 
 const historyRoute = createRoute({
@@ -50,7 +45,6 @@ const historyRoute = createRoute({
           schema: z.object({
             turns: z.array(turnSchema),
             aiEnabled: z.boolean(),
-            brief: z.object({ label: z.string(), text: z.string() }).nullable(),
           }),
         },
       },
@@ -87,7 +81,7 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
     const shop = await findUserShop(db, getAuthUser(context).id);
     const history = shop
       ? await db
-          .select({ id: turns.id, data: turns.data })
+          .select()
           .from(turns)
           .where(eq(turns.shopId, shop.id))
           .orderBy(desc(turns.id))
@@ -95,8 +89,7 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
       : [];
     return context.json(
       {
-        turns: history.toReversed().map(({ id, data }) => ({ id, ...data })),
-        brief: shop ? shopBrief(await listShopReports(db, shop.id)) : null,
+        turns: history.toReversed().map(displayTurn),
         aiEnabled: Boolean(analyst),
       },
       200,
@@ -118,7 +111,7 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
       .where(byShop)
       .orderBy(desc(turns.id))
       .limit(8);
-    const { plan, answer, rows, sources, suggestions } = await analyst(
+    const { plan, answer, rows } = await analyst(
       question,
       recent.map((turn) => turn.plan),
       reports,
@@ -138,19 +131,12 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
         throw new HttpError(503, 'GigaChat сейчас недоступен. Попробуйте позже.');
       throw new HttpError(503, 'Не удалось получить ответ AI. Повторите запрос.');
     });
-    const data = {
-      question,
-      answer,
-      sources,
-      suggestions,
-      rows: wantsChart(question, rows.length) ? rows : [],
-    };
     const [saved] = await db
       .insert(turns)
-      .values({ shopId: shop.id, plan, data })
-      .returning({ id: turns.id });
+      .values({ shopId: shop.id, plan, data: { question, answer, rows } })
+      .returning();
     if (!saved) throw new Error('Failed to save answer');
-    return context.json({ id: saved.id, ...data }, 200);
+    return context.json(displayTurn(saved), 200);
   });
   return router;
 }

@@ -101,7 +101,8 @@ export const Details = styled(Dialog.Popup)`
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 2);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-popup);
   .section-head,
   .actions {
     display: flex;

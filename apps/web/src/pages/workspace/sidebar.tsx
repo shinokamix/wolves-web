@@ -79,7 +79,7 @@ const sidebarStyles = css`
     [data-slot='sidebar-inset'] {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: calc(var(--radius) * 2);
+      border-radius: var(--radius-panel);
     }
   }
 

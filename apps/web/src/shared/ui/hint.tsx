@@ -13,17 +13,19 @@ const Trigger = styled(Tooltip.Trigger)`
   color: var(--muted);
   cursor: help;
   &:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-    border-radius: 3px;
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+    border-radius: var(--radius-sm);
   }
 `;
 const Popup = styled(Tooltip.Popup)`
   max-width: min(280px, calc(100vw - 24px));
-  padding: 10px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: var(--radius-sm);
+  background: var(--surface) padding-box;
+  box-shadow: var(--shadow-popup);
+  text-wrap: balance;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 12px;

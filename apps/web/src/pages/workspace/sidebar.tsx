@@ -1,8 +1,7 @@
 import React from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { useRender } from '@base-ui/react/use-render';
 import { css, Global } from '@emotion/react';
-import { SidebarSimple } from '@phosphor-icons/react';
+import { SidebarSimple, X } from '@phosphor-icons/react';
 
 const SIDEBAR_COOKIE = 'sidebar_state';
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -14,6 +13,7 @@ type SidebarContextValue = {
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
   toggleSidebar: () => void;
+  triggerRef: React.RefObject<HTMLButtonElement>;
 };
 
 const SidebarContext = React.createContext<SidebarContextValue | null>(null);
@@ -60,7 +60,7 @@ const sidebarStyles = css`
   [data-slot='sidebar-wrapper'] {
     display: flex;
     width: 100%;
-    height: 100svh;
+    height: 100dvh;
     overflow: hidden;
     background: var(--bg);
     color: var(--text);
@@ -68,51 +68,17 @@ const sidebarStyles = css`
 
   @media (min-width: 768px) {
     [data-slot='sidebar-wrapper'] {
-      padding: 8px 8px 8px 0;
-      transition: padding-left 200ms linear;
+      padding: 8px;
     }
-
-    [data-slot='sidebar-wrapper']:has([data-slot='sidebar'][data-state='collapsed']) {
-      padding-left: 8px;
-    }
-
     [data-slot='sidebar-inset'] {
-      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-panel);
     }
-  }
-
-  [data-slot='sidebar'] {
-    flex-shrink: 0;
-    height: 100%;
-    color: var(--text);
-  }
-
-  [data-slot='sidebar-gap'] {
-    width: var(--sidebar-width);
-    height: 100%;
-    transition: width 200ms linear;
-  }
-
-  [data-slot='sidebar'][data-collapsible='offcanvas'] [data-slot='sidebar-gap'] {
-    width: 0;
-  }
-
-  [data-slot='sidebar-container'] {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 10;
-    display: flex;
-    width: var(--sidebar-width);
-    padding: 8px;
-    transition: left 200ms linear;
-  }
-
-  [data-slot='sidebar'][data-collapsible='offcanvas'] [data-slot='sidebar-container'] {
-    left: calc(var(--sidebar-width) * -1);
+    [data-slot='sidebar-wrapper'] > [data-slot='sidebar-inner'] {
+      flex: none;
+      width: calc(var(--sidebar-width) - 8px);
+      padding-right: 8px;
+    }
   }
 
   [data-slot='sidebar-inner'] {
@@ -133,31 +99,10 @@ const sidebarStyles = css`
   }
 
   [data-slot='sidebar-content'] {
-    display: flex;
     flex: 1;
-    flex-direction: column;
-    min-height: 0;
     overflow: auto;
-  }
-
-  [data-slot='sidebar-group'] {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    min-width: 0;
     padding: 8px;
   }
-
-  [data-slot='sidebar-group-label'] {
-    display: flex;
-    align-items: center;
-    height: 32px;
-    padding: 0 8px;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-  }
-
   [data-sidebar='menu'] {
     display: flex;
     flex-direction: column;
@@ -205,13 +150,12 @@ const sidebarStyles = css`
     flex-shrink: 0;
   }
 
-  [data-sidebar='menu-button']:hover,
   [data-sidebar='menu-button'][aria-expanded='true'],
-  [data-sidebar='menu-button'][data-active] {
+  [data-sidebar='menu-button'][aria-current='page'] {
     background: var(--subtle);
   }
 
-  [data-sidebar='menu-button'][data-active] {
+  [data-sidebar='menu-button'][aria-current='page'] {
     font-weight: 600;
   }
 
@@ -230,8 +174,21 @@ const sidebarStyles = css`
     cursor: pointer;
   }
 
-  [data-sidebar='trigger']:hover {
-    background: var(--subtle);
+  @media (hover: hover) {
+    [data-sidebar='menu-button']:not([aria-current='page']):hover,
+    [data-sidebar='trigger']:hover {
+      color: var(--text);
+      background: var(--subtle);
+    }
+  }
+  @media (pointer: coarse) {
+    [data-sidebar='trigger'] {
+      width: 44px;
+      height: 44px;
+    }
+    [data-sidebar='menu-button'][data-size='default'] {
+      height: 44px;
+    }
   }
 
   [data-sidebar='trigger']:focus-visible,
@@ -255,12 +212,6 @@ const sidebarStyles = css`
     z-index: 40;
     inset: 0;
     background: rgba(17, 17, 17, 0.4);
-    transition: opacity 150ms linear;
-  }
-
-  [data-slot='sidebar-backdrop'][data-starting-style],
-  [data-slot='sidebar-backdrop'][data-ending-style] {
-    opacity: 0;
   }
 
   [data-slot='sidebar-sheet'] {
@@ -277,17 +228,30 @@ const sidebarStyles = css`
     outline: none;
     background: var(--bg);
     border-right: 1px solid var(--border);
-    transition: left 200ms linear;
   }
 
-  [data-slot='sidebar-sheet'][data-starting-style],
-  [data-slot='sidebar-sheet'][data-ending-style] {
-    left: calc(var(--sidebar-width-mobile) * -1);
+  [data-slot='sidebar-sheet'] [data-slot='sidebar-header'] {
+    padding-right: 56px;
   }
-
+  [data-slot='sidebar-close'] {
+    position: absolute;
+    top: 10px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius);
+    color: var(--text);
+    cursor: pointer;
+  }
+  [data-slot='sidebar-close']:focus-visible {
+    outline: 2px solid var(--ring);
+  }
   [data-slot='sidebar-sheet-title'],
   [data-slot='sidebar-sheet-description'],
-  [data-slot='sidebar-close'],
   [data-slot='sr-only'] {
     position: absolute;
     width: 1px;
@@ -299,16 +263,6 @@ const sidebarStyles = css`
     white-space: nowrap;
     border: 0;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    [data-slot='sidebar-wrapper'],
-    [data-slot='sidebar-gap'],
-    [data-slot='sidebar-container'],
-    [data-slot='sidebar-backdrop'],
-    [data-slot='sidebar-sheet'] {
-      transition: none;
-    }
-  }
 `;
 
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
@@ -316,12 +270,10 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
   const [openMobile, setOpenMobile] = React.useState(false);
   const [open, setOpen] = React.useState(readSidebarOpen);
 
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
   const toggleSidebar = React.useCallback(() => {
-    if (isMobile) {
-      setOpenMobile((current) => !current);
-      return;
-    }
-    setOpen((current) => !current);
+    if (isMobile) setOpenMobile((current) => !current);
+    else setOpen((current) => !current);
   }, [isMobile]);
 
   React.useEffect(() => {
@@ -330,15 +282,29 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'b' && (event.metaKey || event.ctrlKey)) {
+      if (
+        event.code === 'KeyB' &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !event.repeat &&
+        !(
+          event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.matches('input,textarea,select'))
+        ) &&
+        !event.defaultPrevented
+      ) {
         event.preventDefault();
+        if (!isMobile && open && document.activeElement?.closest('[data-slot="sidebar-inner"]')) {
+          triggerRef.current?.focus();
+        }
         toggleSidebar();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [toggleSidebar]);
+  }, [toggleSidebar, open, isMobile]);
 
   const value = React.useMemo<SidebarContextValue>(
     () => ({
@@ -347,6 +313,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
       setOpenMobile,
       isMobile,
       toggleSidebar,
+      triggerRef,
     }),
     [open, openMobile, isMobile, toggleSidebar],
   );
@@ -361,48 +328,43 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 
 export function Sidebar({ children }: { children: React.ReactNode }) {
   const { isMobile, open, openMobile, setOpenMobile } = useSidebar();
-
-  if (isMobile) {
-    return (
-      <Dialog.Root open={openMobile} onOpenChange={setOpenMobile}>
-        <Dialog.Portal>
-          <Dialog.Backdrop data-slot="sidebar-backdrop" />
-          <Dialog.Popup data-slot="sidebar-sheet">
-            <Dialog.Title data-slot="sidebar-sheet-title">Навигация</Dialog.Title>
-            <Dialog.Description data-slot="sidebar-sheet-description">
-              Разделы приложения
-            </Dialog.Description>
-            <div data-slot="sidebar-inner" role="navigation" aria-label="Навигация">
-              {children}
-            </div>
-            <Dialog.Close data-slot="sidebar-close">Закрыть</Dialog.Close>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
-    );
-  }
+  const navigation = (
+    <nav data-slot="sidebar-inner" aria-label="Навигация">
+      {children}
+    </nav>
+  );
+  if (!isMobile) return open ? navigation : null;
 
   return (
-    <div
-      data-slot="sidebar"
-      data-state={open ? 'expanded' : 'collapsed'}
-      data-collapsible={open ? undefined : 'offcanvas'}
-    >
-      <div data-slot="sidebar-gap" />
-      <div data-slot="sidebar-container">
-        <div data-slot="sidebar-inner" role="navigation" aria-label="Навигация">
-          {children}
-        </div>
-      </div>
-    </div>
+    <Dialog.Root open={openMobile} onOpenChange={setOpenMobile}>
+      <Dialog.Portal>
+        <Dialog.Backdrop data-slot="sidebar-backdrop" />
+        <Dialog.Popup data-slot="sidebar-sheet">
+          <Dialog.Title data-slot="sidebar-sheet-title">Навигация</Dialog.Title>
+          <Dialog.Description data-slot="sidebar-sheet-description">
+            Разделы приложения
+          </Dialog.Description>
+          {navigation}
+          <Dialog.Close data-slot="sidebar-close" aria-label="Закрыть меню">
+            <X size={18} />
+          </Dialog.Close>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
 export function SidebarTrigger() {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, open, openMobile, isMobile, triggerRef } = useSidebar();
 
   return (
-    <button type="button" data-sidebar="trigger" onClick={toggleSidebar}>
+    <button
+      type="button"
+      data-sidebar="trigger"
+      aria-expanded={isMobile ? openMobile : open}
+      ref={triggerRef}
+      onClick={toggleSidebar}
+    >
       <SidebarSimple size={16} />
       <span data-slot="sr-only">Переключить меню</span>
     </button>
@@ -425,14 +387,6 @@ export function SidebarFooter({ children }: { children: React.ReactNode }) {
   return <div data-slot="sidebar-footer">{children}</div>;
 }
 
-export function SidebarGroup({ children }: { children: React.ReactNode }) {
-  return <div data-slot="sidebar-group">{children}</div>;
-}
-
-export function SidebarGroupLabel({ children }: { children: React.ReactNode }) {
-  return <div data-slot="sidebar-group-label">{children}</div>;
-}
-
 export function SidebarMenu({ children }: { children: React.ReactNode }) {
   return <ul data-sidebar="menu">{children}</ul>;
 }
@@ -440,24 +394,3 @@ export function SidebarMenu({ children }: { children: React.ReactNode }) {
 export function SidebarMenuItem({ children }: { children: React.ReactNode }) {
   return <li data-sidebar="menu-item">{children}</li>;
 }
-
-type SidebarMenuButtonProps = Omit<useRender.ComponentProps<'button'>, 'ref'> & {
-  isActive?: boolean;
-  size?: 'default' | 'lg';
-};
-
-export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenuButtonProps>(
-  function SidebarMenuButton({ render, isActive = false, size = 'default', ...props }, ref) {
-    return useRender({
-      defaultTagName: 'button',
-      render,
-      ref,
-      props,
-      state: {
-        sidebar: 'menu-button',
-        size,
-        active: isActive,
-      },
-    });
-  },
-);

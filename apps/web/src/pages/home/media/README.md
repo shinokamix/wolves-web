@@ -1,4 +1,4 @@
-# Видео OpenFigures
+# Видео Pulse
 
 Смонтированные фрагменты и постеры из роликов Mixkit ([Stock Video Free License](https://mixkit.co/license/)).
 

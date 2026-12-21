@@ -6,7 +6,7 @@ export const fieldStyles = css`
   padding: 0 11px;
   border: 1px solid var(--input);
   border-radius: var(--radius);
-  background: var(--surface) padding-box;
+  background: color-mix(in srgb, var(--input) 32%, transparent);
   color: var(--text);
   font-size: var(--control-font);
   box-shadow: var(--shadow-control);

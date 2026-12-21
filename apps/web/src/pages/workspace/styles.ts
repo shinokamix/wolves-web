@@ -1,85 +1,49 @@
 import { css } from '@emotion/react';
 
+import { popupMotion } from '@/shared/ui';
+
 export const workspaceStyles = css`
   [data-slot='sidebar-inset'] > header {
     position: sticky;
     top: 0;
     z-index: 5;
     display: flex;
-    flex-shrink: 0;
     align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
     height: 56px;
     padding: 0 24px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-  }
-
-  @media (min-width: 768px) {
-    [data-slot='sidebar-inset'] > header {
-      background: var(--surface);
-    }
-  }
-
-  [data-slot='header-bar'] {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  [data-slot='header-sep'] {
-    width: 1px;
-    height: 16px;
-    background: var(--border);
-  }
-
-  [data-slot='crumbs'] {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    font-size: 14px;
-  }
-
-  [data-slot='crumb-parent'] {
-    color: var(--muted);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  [data-slot='crumb-parent']:hover {
-    color: var(--text);
-  }
-
-  [data-slot='crumb-sep'] {
-    flex-shrink: 0;
-    color: var(--muted);
-  }
-
-  [data-slot='crumb-current'] {
-    overflow: hidden;
-    color: var(--text);
     font-weight: 500;
-    text-overflow: ellipsis;
+  }
+  [data-slot='sidebar-inner'] .wordmark {
+    display: grid;
+    gap: 3px;
+    padding: 6px 8px;
+    font-size: 20px;
+    text-decoration: none;
+    color: var(--text);
+    border-radius: var(--radius);
+  }
+  [data-slot='sidebar-inner'] .brand-sub {
+    color: var(--muted);
+    font-size: 12px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-
-  @media (max-width: 767px) {
-    [data-slot='crumb-parent'],
-    [data-slot='crumb-sep'] {
-      display: none;
-    }
-  }
-
   [data-slot='sidebar-page'] {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     width: 100%;
-    max-width: 1440px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 28px 32px 64px;
+    padding: 32px clamp(24px, 4vw, 64px) 72px;
   }
 
   [data-slot='sidebar-page']:has(> [data-slot='agent-chat']) {
-    flex: 1;
     min-height: 0;
     max-width: none;
     padding: 0;
@@ -90,11 +54,12 @@ export const workspaceStyles = css`
       padding: 20px 16px 40px;
     }
     [data-slot='sidebar-inset'] > header {
-      padding: 0 16px;
+      height: 54px;
+      padding: 0 12px;
+      gap: 6px;
     }
   }
 
-  [data-slot='sidebar-inner'] .brand-mark,
   [data-slot='sidebar-inner'] .user-mark,
   [data-slot='user-menu'] .user-mark {
     display: grid;
@@ -103,13 +68,12 @@ export const workspaceStyles = css`
     width: 32px;
     height: 32px;
     border-radius: var(--radius);
-    background: var(--text);
-    color: var(--surface);
+    background: var(--input);
+    color: var(--text);
     font-size: 13px;
     font-weight: 600;
   }
 
-  [data-slot='sidebar-inner'] .brand-meta,
   [data-slot='sidebar-inner'] .user-copy,
   [data-slot='user-menu'] .user-copy {
     display: grid;
@@ -119,21 +83,11 @@ export const workspaceStyles = css`
     text-align: left;
   }
 
-  [data-slot='sidebar-inner'] .brand-name,
   [data-slot='sidebar-inner'] .user-email,
   [data-slot='user-menu'] .user-email {
     overflow: hidden;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  [data-slot='sidebar-inner'] .brand-sub {
-    overflow: hidden;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -150,6 +104,7 @@ export const workspaceStyles = css`
   }
 
   [data-slot='user-menu'] {
+    ${popupMotion}
     min-width: 224px;
     padding: 4px;
     outline: none;
@@ -189,7 +144,6 @@ export const workspaceStyles = css`
     cursor: pointer;
   }
 
-  [data-slot='user-menu-item']:hover,
   [data-slot='user-menu-item'][data-highlighted] {
     background: var(--subtle);
   }
@@ -199,7 +153,7 @@ export const workspaceStyles = css`
     cursor: not-allowed;
   }
 
-  [data-slot='crumb-parent']:focus-visible,
+  [data-slot='sidebar-inner'] .wordmark:focus-visible,
   [data-slot='user-menu-item']:focus-visible {
     outline: 2px solid var(--text);
     outline-offset: 2px;

@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui';
 import { useUploadReportMutation } from '../api/use-reports';
 import type { Marketplace } from '../model/marketplaces';
 
-export interface ReportUploadCardProps {
+interface ReportUploadCardProps {
   compact: boolean;
   fileInputRef: React.RefObject<HTMLInputElement>;
   marketplace: Marketplace;
@@ -98,9 +98,11 @@ const Container = styled.section`
     flex-shrink: 0;
   }
 
-  .close-btn:hover {
-    background: var(--subtle);
-    color: var(--text);
+  @media (hover: hover) {
+    .close-btn:hover {
+      background: var(--subtle);
+      color: var(--text);
+    }
   }
 `;
 

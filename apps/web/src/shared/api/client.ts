@@ -7,7 +7,7 @@ export const api = createClient<paths>({
   credentials: 'include',
 });
 
-export type UploadReportsResponse =
+type UploadReportsResponse =
   paths['/api/reports/upload']['post']['responses']['200']['content']['application/json'];
 export type Marketplace = UploadReportsResponse['uploaded'][number]['marketplace'];
 

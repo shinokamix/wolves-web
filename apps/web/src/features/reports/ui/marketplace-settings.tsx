@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Form } from '@base-ui/react/form';
 import styled from '@emotion/styled';
-import { Button, Card, TextField } from '@/shared/ui';
+import { Button, TextField } from '@/shared/ui';
 import { useMarketplaces, useSaveMarketplace } from '../api/use-marketplaces';
 import {
   additionalMarketplaces,
@@ -9,17 +9,13 @@ import {
   type AddedMarketplace,
 } from '../model/marketplaces';
 
-const Panel = styled(Card)`
-  max-width: 520px;
-  padding: clamp(16px, 3vw, 24px);
+const Panel = styled.section`
   h2,
   h3,
   p {
     margin: 0;
   }
-  h2 {
-    font-size: 17px;
-  }
+
   h3 {
     font-size: 14px;
   }
@@ -169,7 +165,7 @@ export function MarketplaceSettings() {
   const query = useMarketplaces(true);
   return (
     <Panel>
-      <h2>Маркетплейсы</h2>
+      <h2>Другие площадки</h2>
       {query.isPending && <p role="status">Загружаем площадки…</p>}
       {query.isError && (
         <div className="actions">

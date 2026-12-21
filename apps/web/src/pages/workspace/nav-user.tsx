@@ -1,7 +1,7 @@
 import React from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { CaretUpDown, SignOut } from '@phosphor-icons/react';
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from './sidebar';
+import { SidebarMenu, SidebarMenuItem, useSidebar } from './sidebar';
 
 export function NavUser({
   userEmail,
@@ -19,7 +19,7 @@ export function NavUser({
     <SidebarMenu>
       <SidebarMenuItem>
         <Menu.Root>
-          <Menu.Trigger render={<SidebarMenuButton size="lg" />}>
+          <Menu.Trigger data-sidebar="menu-button" data-size="lg">
             <span className="user-mark">{initial}</span>
             <span className="user-copy">
               <span className="user-email">{userEmail}</span>

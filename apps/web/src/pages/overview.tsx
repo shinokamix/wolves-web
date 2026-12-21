@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import styled from '@emotion/styled';
+import { GearSix } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import {
   marketplaceNames,
@@ -12,12 +13,25 @@ import { ShopSettingsForm, useShopQuery } from '@/features/shop';
 import { Button, SelectField } from '@/shared/ui';
 
 const Dashboard = styled.div`
+  .setup {
+    width: min(100%, 460px);
+    margin: clamp(36px, 14vh, 144px) auto 0;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-weight: 500;
+    font-size: 32px;
+    letter-spacing: -0.045em;
+  }
+  .marketplaces h1 {
+    margin: 0 auto 0 0;
+  }
   .marketplaces {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 16px;
+    margin-bottom: 24px;
   }
   .sub {
     margin: 0;
@@ -60,18 +74,28 @@ export default function OverviewPage() {
     <Dashboard>
       {shop && (
         <div className="marketplaces">
-          <SelectField
-            label="Маркетплейс"
-            value={marketplace}
-            items={items}
-            onValueChange={(value) => {
-              const item = items.find((option) => option.value === value);
-              if (item) setSelectedMarketplace(item.value);
-            }}
-          />
-          <Button variant="secondary" nativeButton={false} render={<Link to="/settings" />}>
-            Настроить площадки
-          </Button>
+          <h1>Обзор</h1>
+          {items.length > 1 ? (
+            <SelectField
+              label="Маркетплейс"
+              value={marketplace}
+              items={items}
+              onValueChange={(value) => {
+                const item = items.find((option) => option.value === value);
+                if (item) setSelectedMarketplace(item.value);
+              }}
+            />
+          ) : (
+            <Button
+              variant="secondary"
+              nativeButton={false}
+              render={<Link to="/settings" />}
+              title="Настройки площадок"
+            >
+              {marketplaceNames.wb}
+              <GearSix size={16} />
+            </Button>
+          )}
           {marketplaces.isError && (
             <p className="sub" role="alert">
               {marketplaces.error.message}
@@ -94,12 +118,14 @@ export default function OverviewPage() {
           </Button>
         </div>
       ) : !shop ? (
-        <ShopSettingsForm
-          shop={null}
-          title="Настройте магазин"
-          description="Укажите название магазина, затем добавьте площадку или загрузите отчёт Wildberries."
-          submitLabel="Продолжить"
-        />
+        <div className="setup">
+          <ShopSettingsForm
+            shop={null}
+            title="Настройте магазин"
+            description="Укажите название магазина, затем добавьте площадку или загрузите отчёт Wildberries."
+            submitLabel="Продолжить"
+          />
+        </div>
       ) : reportsQuery.isPending ? (
         <p className="sub">Загружаем отчёты…</p>
       ) : reportsQuery.isError ? (

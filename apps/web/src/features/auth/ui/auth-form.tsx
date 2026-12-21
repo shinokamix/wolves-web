@@ -3,10 +3,11 @@ import { Form } from '@base-ui/react/form';
 import styled from '@emotion/styled';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { workspaceHome } from '@/shared/config';
 import { authClient } from '@/shared/api/auth-client';
 import { Button, Card, TextField } from '@/shared/ui';
 
-export interface AuthFormProps {
+interface AuthFormProps {
   mode: 'login' | 'register';
 }
 
@@ -52,6 +53,12 @@ const AuthShell = styled.main`
   .eye {
     display: inline-flex;
     padding: 4px;
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
     border: none;
     background: transparent;
     color: var(--muted);
@@ -59,6 +66,10 @@ const AuthShell = styled.main`
   }
 
   footer {
+    @media (max-width: 440px) {
+      flex-direction: column;
+      gap: 8px;
+    }
     margin-top: 16px;
     padding-top: 16px;
     border-top: 1px solid var(--border);
@@ -135,6 +146,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   };
 
   const handleFormSubmit = async (formValues: Record<string, unknown>) => {
+    if (submitting) return;
     const email = readString(formValues.email).trim();
     const password = readString(formValues.password);
 
@@ -161,7 +173,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      await navigate({ to: '/overview', replace: true });
+      await navigate({ to: workspaceHome(), replace: true });
     } catch {
       setFormError('Сервер недоступен. Проверьте подключение и попробуйте снова');
     } finally {
@@ -211,7 +223,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             autoFocus
             placeholder="seller@brand.ru"
             validate={validateEmail}
-            disabled={submitting}
+            readOnly={submitting}
           />
 
           <TextField
@@ -222,12 +234,11 @@ export function AuthForm({ mode }: AuthFormProps) {
             placeholder={isRegister ? 'Минимум 8 символов' : 'Ваш пароль'}
             hint={isRegister ? 'Минимум 8 символов' : undefined}
             validate={validatePassword}
-            disabled={submitting}
+            readOnly={submitting}
             endAdornment={
               <button
                 type="button"
                 className="eye"
-                tabIndex={-1}
                 disabled={submitting}
                 aria-pressed={showPassword}
                 aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
@@ -239,7 +250,13 @@ export function AuthForm({ mode }: AuthFormProps) {
             }
           />
 
-          <Button type="submit" fullWidth disabled={submitting}>
+          <Button
+            type="submit"
+            fullWidth
+            disabled={submitting}
+            focusableWhenDisabled
+            aria-busy={submitting}
+          >
             {submitting
               ? isRegister
                 ? 'Создаём аккаунт…'

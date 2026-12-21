@@ -1,12 +1,8 @@
 import styled from '@emotion/styled';
 import { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
-import { Card } from '@/shared/ui';
 
-export const Panel = styled(Card)`
-  max-width: 520px;
-  margin-top: 16px;
-  padding: clamp(16px, 3vw, 24px);
+export const Panel = styled.section`
   display: grid;
   gap: 8px;
   font-size: 13px;
@@ -18,8 +14,6 @@ export const Panel = styled(Card)`
   }
   h2 {
     margin: 0 auto 0 0;
-    font-size: 17px;
-    font-weight: 600;
   }
   p {
     margin: 0;
@@ -35,7 +29,11 @@ export const Panel = styled(Card)`
     cursor: pointer;
     width: 36px;
     height: 36px;
-    &:hover,
+    @media (hover: hover) {
+      &:hover {
+        background: var(--subtle);
+      }
+    }
     &[data-popup-open] {
       background: var(--subtle);
     }
@@ -52,7 +50,7 @@ export const Panel = styled(Card)`
     color: var(--danger);
   }
   .warning {
-    color: #885500;
+    color: var(--warning);
   }
   .renew {
     justify-self: start;
@@ -114,8 +112,10 @@ export const Popup = styled(Dialog.Popup)`
     border-radius: var(--radius);
     color: var(--muted);
     cursor: pointer;
-    &:hover {
-      background: var(--subtle);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--subtle);
+      }
     }
   }
   h2 {

@@ -109,6 +109,8 @@ export function createTrendChart(
         tooltip: {
           ...(interactive && {
             backgroundColor: text,
+            titleColor: surface,
+            bodyColor: surface,
             padding: 10,
             cornerRadius: 6,
             caretPadding: 7,

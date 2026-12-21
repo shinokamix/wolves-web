@@ -19,7 +19,7 @@ const Rail = styled.nav`
     align-items: center;
     justify-content: flex-end;
     width: 36px;
-    height: 12px;
+    height: 24px;
     padding: 0 6px;
     border: 0;
     background: transparent;
@@ -31,9 +31,6 @@ const Rail = styled.nav`
     height: 2px;
     background: var(--muted);
     opacity: 0.32;
-    transition:
-      width 120ms ease,
-      opacity 120ms ease;
   }
   button[aria-current='true']::after {
     width: 17px;
@@ -47,11 +44,6 @@ const Rail = styled.nav`
   button:focus-visible {
     outline: 1px solid var(--muted);
     outline-offset: -1px;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    button::after {
-      transition: none;
-    }
   }
 `;
 

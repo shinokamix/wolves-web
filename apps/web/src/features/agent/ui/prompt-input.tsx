@@ -5,13 +5,13 @@ import { Button } from '@/shared/ui';
 
 const Composer = styled.form`
   margin: 12px auto 0;
-  width: min(720px, 100% - 32px);
+  width: min(680px, 100% - 40px);
   flex: none;
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 6px 6px 6px 16px;
-  background: var(--surface) padding-box;
+  padding: 8px 8px 8px 16px;
+  background: color-mix(in srgb, var(--text) 6%, var(--bg));
   border: 1px solid var(--input);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-control);
@@ -43,7 +43,7 @@ const Composer = styled.form`
     width: 32px;
     height: 32px;
     padding: 0;
-    border-radius: var(--radius);
+    border-radius: 50%;
   }
 `;
 

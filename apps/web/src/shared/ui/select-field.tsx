@@ -3,6 +3,7 @@ import styled from '@emotion/styled';
 import { Select } from '@base-ui/react/select';
 import { CaretDown, Check } from '@phosphor-icons/react';
 import { fieldStyles } from './field-styles';
+import { popupMotion } from './popup-motion';
 
 const Trigger = styled(Select.Trigger)`
   ${fieldStyles}
@@ -21,11 +22,14 @@ const Trigger = styled(Select.Trigger)`
     flex-shrink: 0;
     color: var(--muted);
   }
-  &:hover:not([data-disabled]) {
-    background-color: var(--subtle);
+  @media (hover: hover) {
+    &:hover:not([data-disabled]) {
+      background-color: var(--subtle);
+    }
   }
 `;
 const Popup = styled(Select.Popup)`
+  ${popupMotion}
   min-width: var(--anchor-width);
   max-width: calc(100vw - 32px);
   max-height: min(var(--available-height), 360px);

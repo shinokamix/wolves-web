@@ -2,9 +2,9 @@ import React from 'react';
 import { Button as BaseButton } from '@base-ui/react/button';
 import styled from '@emotion/styled';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 
-export interface ButtonProps extends React.ComponentPropsWithoutRef<typeof BaseButton> {
+interface ButtonProps extends React.ComponentPropsWithoutRef<typeof BaseButton> {
   variant?: ButtonVariant;
   fullWidth?: boolean;
 }
@@ -24,6 +24,14 @@ const StyledButton = styled(BaseButton)`
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-variant='primary']:not(:focus-visible) {
+      transition: scale var(--motion-quick);
+    }
+    &[data-variant='primary']:active:not([data-disabled], :focus-visible, [aria-busy='true']) {
+      scale: 0.98;
+    }
+  }
   svg {
     flex-shrink: 0;
     opacity: 0.8;
@@ -42,12 +50,8 @@ const StyledButton = styled(BaseButton)`
       inset 0 1px rgb(255 255 255 / 16%);
   }
 
-  &[data-variant='primary']:hover:not([data-disabled]) {
-    background: color-mix(in srgb, var(--text) 90%, var(--surface));
-  }
-
   &[data-variant='secondary'] {
-    background: var(--surface) padding-box;
+    background: color-mix(in srgb, var(--input) 32%, transparent);
     color: var(--text);
     border-color: var(--input);
     box-shadow: var(--shadow-control);
@@ -58,15 +62,29 @@ const StyledButton = styled(BaseButton)`
     color: var(--muted);
   }
 
-  &[data-variant='secondary']:hover:not([data-disabled]) {
-    background-color: var(--bg);
+  &[data-variant='secondary'][data-pressed] {
+    background-color: var(--input);
   }
-
-  &[data-variant='ghost']:hover:not([data-disabled]) {
-    background: var(--subtle);
-    color: var(--text);
+  @media (hover: hover) {
+    &[data-variant='primary']:hover:not([data-disabled]) {
+      background: color-mix(in srgb, var(--text) 90%, var(--surface));
+    }
+    &[data-variant='secondary']:hover:not([data-disabled]) {
+      background-color: var(--input);
+    }
+    &[data-variant='ghost']:hover:not([data-disabled]) {
+      background: var(--subtle);
+      color: var(--text);
+    }
   }
-
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -4px 0;
+    }
+  }
   &:active,
   &[data-pressed],
   &[data-disabled] {

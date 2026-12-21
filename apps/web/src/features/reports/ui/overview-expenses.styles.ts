@@ -23,7 +23,11 @@ export const ExpensePanel = styled(Card)`
   button.expense {
     cursor: pointer;
   }
-  button.expense:hover,
+  @media (hover: hover) {
+    button.expense:hover {
+      background: var(--subtle);
+    }
+  }
   .expense[aria-expanded='true'] {
     background: var(--subtle);
   }
@@ -130,9 +134,11 @@ export const Details = styled(Dialog.Popup)`
     color: var(--muted);
     cursor: pointer;
   }
-  .close:hover {
-    background: var(--subtle);
-    color: var(--text);
+  @media (hover: hover) {
+    .close:hover {
+      background: var(--subtle);
+      color: var(--text);
+    }
   }
   .caption {
     margin: 8px 0 0;

@@ -4,19 +4,10 @@ import { glassSurface } from '@/shared/ui';
 export const Landing = styled.div`
   --gutter: clamp(20px, 6vw, 112px);
   --space: clamp(72px, 9vw, 168px);
-  background: var(--surface);
+  background: var(--bg);
   font-size: clamp(16px, 1.22vw, 20px);
   letter-spacing: -0.02em;
 
-  .dark,
-  .play {
-    --text: #fff;
-    --surface: #000;
-    --muted: #bbb;
-    --border: #333;
-    color: var(--text);
-    background: var(--surface);
-  }
   .glass {
     ${glassSurface}
   }
@@ -72,10 +63,6 @@ export const Landing = styled.div`
     border-radius: 100px;
     font-size: 15px;
   }
-  .dark [data-variant='primary']:hover:not([data-disabled]) {
-    background: var(--border);
-    color: var(--text);
-  }
   .brand,
   .footer-links a,
   .demo-link,
@@ -85,13 +72,7 @@ export const Landing = styled.div`
     gap: 8px;
   }
   .brand {
-    font-size: 21px;
-    font-weight: 600;
-    letter-spacing: -0.055em;
-  }
-  .brand svg {
-    width: 1.26em;
-    height: 1.26em;
+    font-size: 24px;
   }
   header {
     position: fixed;
@@ -113,10 +94,12 @@ export const Landing = styled.div`
   nav a {
     padding-block: 10px;
   }
-  nav a:hover,
-  .footer-links a:hover {
-    text-decoration: underline;
-    text-underline-offset: 5px;
+  @media (hover: hover) {
+    nav a:hover,
+    .footer-links a:hover {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
   }
   .menu {
     display: none;
@@ -179,8 +162,10 @@ export const Landing = styled.div`
     right: max(var(--gutter), (100% - 1560px) / 2);
     bottom: calc(clamp(56px, 9svh, 120px) + 6px);
   }
-  .play:hover {
-    background: var(--surface);
+  @media (hover: hover) {
+    .play:hover {
+      background: var(--surface);
+    }
   }
   .section,
   .story {
@@ -299,11 +284,19 @@ export const Landing = styled.div`
     letter-spacing: -0.03em;
     line-height: 1.25;
   }
-  .choices [aria-expanded='false']:not(:hover) {
+  .choices [aria-expanded='false'] {
     color: var(--muted);
   }
-  .choices [aria-expanded='false']:not(:hover) svg {
+  .choices [aria-expanded='false'] svg {
     visibility: hidden;
+  }
+  @media (hover: hover) {
+    .choices [aria-expanded='false']:hover {
+      color: var(--text);
+      svg {
+        visibility: visible;
+      }
+    }
   }
   .choices p,
   details p {
@@ -314,9 +307,11 @@ export const Landing = styled.div`
     border-bottom: 1px solid;
     padding-bottom: 3px;
   }
-  .demo-link:hover,
-  summary:hover {
-    color: var(--muted);
+  @media (hover: hover) {
+    .demo-link:hover,
+    summary:hover {
+      color: var(--muted);
+    }
   }
   .pricing,
   .faq {
@@ -412,8 +407,7 @@ export const Landing = styled.div`
       column-gap: 8px;
     }
     header .brand {
-      font-size: 18px;
-      gap: 5px;
+      font-size: 21px;
     }
     header [data-variant='primary'] {
       font-size: 14px;

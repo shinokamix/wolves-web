@@ -21,7 +21,7 @@ export function PayoutStory() {
       : step.label;
 
   return (
-    <section className="dark" id="breakdown">
+    <section id="breakdown">
       <div className="content story">
         <p>Пример расчёта · {period}</p>
         <h2 className="amount" aria-live="polite" aria-atomic="true">
@@ -57,8 +57,8 @@ export function PayoutStory() {
           ))}
         </div>
         <p>
-          Wildberries удержал <strong>{formatRub(withheld)}</strong>. В OpenFigures каждую сумму
-          можно проверить по строкам отчёта.
+          Wildberries удержал <strong>{formatRub(withheld)}</strong>. В pulse каждую сумму можно
+          проверить по строкам отчёта.
         </p>
       </div>
     </section>

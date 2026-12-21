@@ -3,6 +3,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   redirect,
 } from '@tanstack/react-router';
 import HomePage from '@/pages/home';
@@ -15,7 +16,7 @@ import RegisterPage from '@/pages/register';
 import SettingsPage from '@/pages/settings';
 import WorkspaceLayout from '@/pages/workspace';
 import { authClient } from '@/shared/api/auth-client';
-import { agentEnabled, appBase } from '@/shared/config';
+import { agentEnabled, appBase, workspaceHome } from '@/shared/config';
 
 async function currentUser() {
   const { data } = await authClient.getSession();
@@ -31,7 +32,7 @@ const guestRoute = createRoute({
   id: '_guest',
   beforeLoad: async () => {
     if (await currentUser()) {
-      throw redirect({ to: '/overview' });
+      throw redirect({ to: workspaceHome() });
     }
   },
   component: Outlet,
@@ -87,7 +88,7 @@ const agentRoute = createRoute({
   beforeLoad: () => {
     if (!agentEnabled()) throw redirect({ to: '/overview' });
   },
-  staticData: { title: 'AI-аналитик' },
+  staticData: { title: 'Аналитик' },
   component: AgentPage,
 });
 
@@ -98,7 +99,14 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
+const designRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/design',
+  component: lazyRouteComponent(() => import('@/pages/design')),
+});
+
 const routeTree = rootRoute.addChildren([
+  designRoute,
   guestRoute.addChildren([homeRoute, demoRoute, loginRoute, registerRoute]),
   workspaceRoute.addChildren([overviewRoute, agentRoute, settingsRoute]),
 ]);

@@ -5,27 +5,31 @@ const globalStyles = css`
   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap');
 
   :root {
-    --bg: #fafafa;
-    --surface: #ffffff;
-    --subtle: rgb(0 0 0 / 4%);
-    --border: rgb(0 0 0 / 8%);
-    --input: rgb(0 0 0 / 10%);
-    --text: #262626;
-    --muted: #666666;
-    --positive: #047857;
-    --danger: #b91c1c;
-    --danger-bg: #fef2f2;
+    color-scheme: dark;
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --subtle: rgb(255 255 255 / 4%);
+    --border: rgb(255 255 255 / 6%);
+    --input: rgb(255 255 255 / 8%);
+    --text: #f5f5f5;
+    --muted: #a3a3a3;
+    --positive: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --danger-bg: rgb(248 113 113 / 10%);
     --font-sans: 'Onest', system-ui, -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
     --radius: 10px;
     --radius-sm: 6px;
     --radius-panel: 16px;
-    --ring: #a3a3a3;
+    --ring: #737373;
     --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 24%, transparent);
-    --shadow-control: 0 1px 2px rgb(0 0 0 / 5%), inset 0 -1px rgb(0 0 0 / 4%);
-    --shadow-popup: 0 4px 6px -1px rgb(0 0 0 / 5%), 0 2px 4px -2px rgb(0 0 0 / 5%);
+    --shadow-control: 0 -1px rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 5%);
+    --shadow-popup: 0 4px 12px rgb(0 0 0 / 32%);
     --control-height: 32px;
     --control-font: 14px;
+    --motion-quick: 120ms ease-out;
+    --motion-enter: 180ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   @media (max-width: 639px) {

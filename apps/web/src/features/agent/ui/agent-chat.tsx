@@ -1,15 +1,18 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
-import { ArrowDown, Sparkle } from '@phosphor-icons/react';
-import { Button, Card } from '@/shared/ui';
+import { Link } from '@tanstack/react-router';
+import { ArrowDown } from '@phosphor-icons/react';
+import { BrandMark, Button, Card } from '@/shared/ui';
 import { formatRubExact } from '@/shared/lib/format';
 import { useAgent } from '../api/use-agent';
 import { PromptInput } from './prompt-input';
 import { TurnRail } from './turn-rail';
 
 const Chat = styled.section`
+  flex: 1;
+  min-height: 0;
   height: 100%;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   font-size: 15px;
@@ -29,7 +32,7 @@ const Chat = styled.section`
     scrollbar-color: var(--border) transparent;
   }
   .messages {
-    width: min(720px, 100% - 96px);
+    width: min(680px, 100% - 96px);
     margin: auto;
     padding: 20px 0 8px;
     @media (max-width: 767px) {
@@ -45,39 +48,62 @@ const Chat = styled.section`
     padding: 0;
   }
   &[data-empty='true'] {
-    justify-content: center;
+    overflow: auto;
+    padding-block: 36px max(76px, 10dvh);
   }
   .welcome {
-    margin-bottom: 24px;
-    overflow-y: auto;
-    text-align: center;
+    width: min(680px, 100% - 40px);
+    margin: auto auto 20px;
+    flex: none;
+  }
+  .welcome h1 {
+    font-size: clamp(28px, 3.8vw, 40px);
+    font-weight: 500;
+    letter-spacing: -0.05em;
+    line-height: 1.15;
+    margin: 0;
+  }
+  .welcome a {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    @media (hover: hover) {
+      &:hover {
+        color: var(--text);
+      }
+    }
   }
   .suggestions {
+    width: min(680px, 100% - 40px);
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .welcome .suggestions {
-    justify-content: center;
+    gap: 6px;
+    margin: 14px auto auto;
   }
   .suggestions button {
-    height: auto;
-    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 400;
     white-space: normal;
+    text-align: left;
+    height: auto;
+    padding: 8px 10px;
     line-height: 1.4;
   }
-  h1 {
-    font-size: clamp(23px, 4vw, 30px);
-    letter-spacing: -0.03em;
-    margin: 12px 0 4px;
+  .muted a {
+    color: var(--text);
+    text-underline-offset: 3px;
+  }
+  &[data-empty='true'] > .muted {
+    margin-bottom: auto;
   }
   p {
     margin: 0;
     white-space: pre-wrap;
   }
   > p {
-    width: min(720px, 100% - 32px);
+    width: min(680px, 100% - 40px);
     margin: 8px auto 0;
   }
   .muted {
@@ -102,7 +128,7 @@ const Chat = styled.section`
     align-items: center;
     gap: 7px;
     margin-bottom: 8px;
-    font-size: 14px;
+    font-size: 19px;
   }
   .chart {
     margin-top: 14px;
@@ -148,7 +174,9 @@ const Chat = styled.section`
   }
 `;
 
-export function AgentChat({ shopId }: { shopId: string }) {
+const suggestions = ['Динамика продаж за неделю', 'Расходы по статьям', 'Топ товаров по выручке'];
+
+export function AgentChat({ shopId, latestPeriod }: { shopId: string; latestPeriod: string }) {
   const { chat, ask } = useAgent(shopId);
   const thread = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -188,21 +216,8 @@ export function AgentChat({ shopId }: { shopId: string }) {
     <Chat aria-label="AI-аналитик" data-slot="agent-chat" data-empty={empty}>
       {empty ? (
         <div className="welcome">
-          <Sparkle size={32} weight="duotone" />
-          <h1>Что разберём сегодня?</h1>
-          {chat.data.aiEnabled && (
-            <div className="suggestions">
-              {[
-                'Что проверить в последнем отчёте?',
-                'Разбери расходы по статьям',
-                'Покажи продажи по артикулам',
-              ].map((question) => (
-                <Button key={question} variant="secondary" onClick={() => ask.mutate(question)}>
-                  {question}
-                </Button>
-              ))}
-            </div>
-          )}
+          <h1>{chat.data.aiEnabled ? 'Что разберём сегодня?' : 'Данные магазина'}</h1>
+          <Link to="/overview">Последний отчёт WB · {latestPeriod}</Link>
         </div>
       ) : (
         <div className="history">
@@ -215,8 +230,7 @@ export function AgentChat({ shopId }: { shopId: string }) {
                   <article key={turn.id} id={`turn-${turn.id}`}>
                     <p className="question">{turn.question}</p>
                     <strong>
-                      <Sparkle size={16} />
-                      Wolves
+                      <BrandMark />
                     </strong>
                     <p>{turn.answer}</p>
                     {turn.rows.length > 0 && (
@@ -284,7 +298,18 @@ export function AgentChat({ shopId }: { shopId: string }) {
           }}
         />
       ) : (
-        <p className="muted">AI-аналитик не подключён.</p>
+        <p className="muted">
+          Аналитик не подключён. <Link to="/overview">Открыть обзор</Link>
+        </p>
+      )}
+      {empty && chat.data.aiEnabled && (
+        <div className="suggestions">
+          {suggestions.map((question) => (
+            <Button key={question} variant="ghost" onClick={() => ask.mutate(question)}>
+              {question}
+            </Button>
+          ))}
+        </div>
       )}
     </Chat>
   );

@@ -5,6 +5,10 @@ export function agentEnabled() {
   return flag === true || flag === 'true';
 }
 
+export function workspaceHome() {
+  return agentEnabled() ? '/agent' : '/overview';
+}
+
 export function appBase() {
   return (getNavigationValue('wolves-web.main') || '/wolves-web').replace(/\/$/, '');
 }

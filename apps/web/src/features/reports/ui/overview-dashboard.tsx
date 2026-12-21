@@ -44,18 +44,13 @@ export function OverviewDashboard({
   const hasReports = reports.length > 0;
   return (
     <Dashboard data-empty={!hasReports}>
-      <div className="toolbar">
-        <div className="heading">
-          <h1>Обзор</h1>
-          {hasReports && (
-            <div className="caption">
-              <span>{periodLabel}</span>
-              {isWb && connection === 'connected' && <SyncCaption query={sync.query} />}
-              {comparison && <p>Сравнение с {comparison.label}</p>}
-            </div>
-          )}
-        </div>
-        {hasReports && (
+      {hasReports && (
+        <div className="toolbar">
+          <div className="caption">
+            <span>{periodLabel}</span>
+            {isWb && connection === 'connected' && <SyncCaption query={sync.query} />}
+            {comparison && <p>Сравнение с {comparison.label}</p>}
+          </div>
           <div className="actions">
             {hasHistory && (
               <SelectField
@@ -79,8 +74,8 @@ export function OverviewDashboard({
               {isWb && <ReportSyncCard compact connection={connection} state={sync} />}
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
       {isWb && !hasReports && <ReportSyncCard connection={connection} state={sync} />}
       {(marketplace === 'ozon' || marketplace === 'yandex') && addedMarketplace?.accountId && (
         <MarketplaceSyncCard

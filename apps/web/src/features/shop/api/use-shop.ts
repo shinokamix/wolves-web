@@ -5,10 +5,9 @@ import type { paths } from '@/shared/api/schema';
 export type ShopDto = NonNullable<
   paths['/api/shop']['get']['responses']['200']['content']['application/json']['shop']
 >;
-export type UpsertShopInput =
-  paths['/api/shop']['put']['requestBody']['content']['application/json'];
+type UpsertShopInput = paths['/api/shop']['put']['requestBody']['content']['application/json'];
 
-export const SHOP_QUERY_KEY = ['shop'] as const;
+const SHOP_QUERY_KEY = ['shop'] as const;
 
 export function useShopQuery(enabled = true) {
   return useQuery({

@@ -2,12 +2,24 @@ import React from 'react';
 import styled from '@emotion/styled';
 import { Tooltip } from '@base-ui/react/tooltip';
 import { Info } from '@phosphor-icons/react';
+import { popupMotion } from './popup-motion';
 
 const Trigger = styled(Tooltip.Trigger)`
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   padding: 2px;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+  @media (pointer: coarse) {
+    &::after {
+      inset: -11px;
+    }
+  }
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -19,6 +31,7 @@ const Trigger = styled(Tooltip.Trigger)`
   }
 `;
 const Popup = styled(Tooltip.Popup)`
+  ${popupMotion}
   max-width: min(280px, calc(100vw - 24px));
   padding: 6px 10px;
   border: 1px solid var(--border);
@@ -33,18 +46,17 @@ const Popup = styled(Tooltip.Popup)`
 `;
 
 export function Hint({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false);
   return (
-    <Tooltip.Provider delay={200}>
-      <Tooltip.Root>
-        <Trigger aria-label={label} closeOnClick={false}>
-          <Info size={14} />
-        </Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Positioner sideOffset={8} style={{ zIndex: 100 }}>
-            <Popup>{children}</Popup>
-          </Tooltip.Positioner>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-    </Tooltip.Provider>
+    <Tooltip.Root open={open} onOpenChange={setOpen}>
+      <Trigger aria-label={label} closeOnClick={false} onClick={() => setOpen(true)}>
+        <Info size={14} />
+      </Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Positioner sideOffset={8} style={{ zIndex: 100 }}>
+          <Popup>{children}</Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }

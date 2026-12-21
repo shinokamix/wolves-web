@@ -58,10 +58,7 @@ const Root = styled(Field.Root)`
   }
 `;
 
-export interface TextFieldProps extends Omit<
-  React.ComponentPropsWithoutRef<typeof Input>,
-  'className'
-> {
+interface TextFieldProps extends Omit<React.ComponentPropsWithoutRef<typeof Input>, 'className'> {
   name: string;
   label: string;
   hint?: string;

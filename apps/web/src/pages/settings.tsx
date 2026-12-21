@@ -5,8 +5,27 @@ import { ShopSettingsForm, useShopQuery, WbConnection } from '@/features/shop';
 import { Button } from '@/shared/ui';
 
 const Layout = styled.div`
-  display: grid;
-  gap: 16px;
+  width: min(100%, 680px);
+  margin-inline: auto;
+  h1 {
+    font-size: clamp(26px, 4vw, 32px);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    margin: 0 0 28px;
+  }
+  h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+  > section {
+    border-top: 1px solid var(--border);
+    padding: 28px 0;
+  }
+  > section form {
+    max-width: 460px;
+  }
   .sub {
     margin: 0;
     font-size: 13px;
@@ -33,6 +52,7 @@ export default function SettingsPage() {
 
   return (
     <Layout>
+      <h1>Настройки</h1>
       {shopQuery.isPending ? (
         <p className="sub">Загружаем настройки…</p>
       ) : shopQuery.isError ? (

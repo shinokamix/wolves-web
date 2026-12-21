@@ -3,7 +3,7 @@ import styled from '@emotion/styled';
 export const Dashboard = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   min-width: 0;
   container: overview / inline-size;
 
@@ -41,21 +41,12 @@ export const Dashboard = styled.div`
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   }
-  &[data-empty='true'] .toolbar {
-    grid-column: 1 / -1;
-  }
 
-  h1,
   h2,
   p {
     margin: 0;
   }
-  h1 {
-    font-size: 28px;
-    line-height: 1.2;
-    font-weight: 600;
-    letter-spacing: -0.04em;
-  }
+
   h2 {
     font-size: 16px;
     line-height: 1.4;
@@ -67,11 +58,11 @@ export const Dashboard = styled.div`
     font-size: 13px;
     margin-top: 6px;
   }
-  .heading .caption > :nth-child(2):not(p)::before {
+  .toolbar .caption > span + :not(p)::before {
     content: ' · ';
     color: var(--muted);
   }
-  .heading [role='alert'] {
+  .toolbar .caption [role='alert'] {
     color: var(--danger);
   }
   .toolbar,
@@ -104,7 +95,29 @@ export const Dashboard = styled.div`
   .metrics {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 0;
+  }
+  @container overview (min-width:601px) {
+    .metrics {
+      padding: 24px 0;
+      border-block: 1px solid var(--border);
+    }
+    .metrics .metric-card {
+      background: transparent;
+      box-shadow: none;
+      border: 0;
+      border-radius: 0;
+      padding: 0 clamp(12px, 2cqw, 28px);
+    }
+    .metrics .metric-card:first-of-type {
+      padding-left: 0;
+    }
+    .metrics .metric-card:last-of-type {
+      padding-right: 0;
+    }
+    .metrics .metric-card + .metric-card {
+      border-left: 1px solid var(--border);
+    }
   }
   .metric-card {
     display: flex;
@@ -129,8 +142,8 @@ export const Dashboard = styled.div`
   .metric-value {
     display: block;
     margin-top: 10px;
-    font-size: clamp(19px, 11cqw, 34px);
-    font-weight: 600;
+    font-size: clamp(17px, 10.5cqw, 36px);
+    font-weight: 500;
     line-height: 1.2;
     letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
@@ -156,6 +169,7 @@ export const Dashboard = styled.div`
   }
   .panel {
     padding: 24px;
+    box-shadow: none;
   }
   .section-head {
     min-height: 24px;
@@ -216,27 +230,23 @@ export const Dashboard = styled.div`
       grid-template-columns: auto minmax(0, 1fr);
       gap: 6px 12px;
     }
-    .heading,
+    &:not(.demo) .toolbar {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .toolbar .actions {
       display: contents;
     }
-    .toolbar h1 {
-      font-size: 24px;
-    }
+
     .toolbar .caption {
-      grid-column: 1 / -1;
       margin: 0;
       font-size: 12px;
     }
     .period-select {
-      grid-column: 2;
-      grid-row: 1;
-      justify-self: end;
+      width: 100%;
       min-width: 0;
       font-size: 12px;
     }
     .report-actions {
-      grid-column: 1/-1;
       margin-top: 8px;
     }
     .report-actions > [data-variant='primary'] {

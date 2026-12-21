@@ -61,11 +61,11 @@ const plans = [
 const questions = [
   [
     'С чего начать?',
-    'Зарегистрируйтесь по почте и укажите название магазина. Скачайте детализацию отчёта реализации в кабинете Wildberries и загрузите файл XLSX в OpenFigures.',
+    'Зарегистрируйтесь по почте и укажите название магазина. Скачайте детализацию отчёта реализации в кабинете Wildberries и загрузите файл XLSX в pulse.',
   ],
   [
     'Нужен ли API-ключ Wildberries?',
-    'Нет. Для анализа достаточно файла с детализацией отчёта. OpenFigures не запрашивает логин или пароль от кабинета продавца.',
+    'Нет. Для анализа достаточно файла с детализацией отчёта. Сервис не запрашивает логин или пароль от кабинета продавца.',
   ],
   [
     'Можно загрузить несколько отчётов сразу?',
@@ -83,9 +83,8 @@ const questions = [
 
 function Brand() {
   return (
-    <a className="brand" href="#top" aria-label="OpenFigures — в начало">
+    <a className="brand" href="#top" aria-label="pulse — в начало">
       <BrandMark />
-      OpenFigures
     </a>
   );
 }
@@ -113,7 +112,7 @@ function Header() {
 
   return (
     <header
-      className="glass dark"
+      className="glass"
       data-open={open}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
@@ -198,7 +197,7 @@ function Features() {
 export default function HomePage() {
   useEffect(() => {
     const previous = document.title;
-    document.title = 'OpenFigures — финансовая аналитика для продавцов Wildberries';
+    document.title = 'pulse. — финансовая аналитика для продавцов Wildberries';
     return () => {
       document.title = previous;
     };
@@ -207,7 +206,7 @@ export default function HomePage() {
     <Landing id="top">
       <Header />
       <main>
-        <section className="hero dark cinematic">
+        <section className="hero cinematic">
           <div className="content">
             <h1>
               Видеть больше,
@@ -261,7 +260,7 @@ export default function HomePage() {
             </div>
           </section>
         </div>
-        <section className="finish dark cinematic">
+        <section className="finish cinematic">
           <div className="content">
             <h2>
               Ваш бизнес.
@@ -273,7 +272,7 @@ export default function HomePage() {
           <Film scene="finish" />
         </section>
       </main>
-      <footer className="dark">
+      <footer>
         <div className="content">
           <Brand />
           <div className="footer-links">

@@ -40,8 +40,10 @@ const Table = styled.div`
     vertical-align: middle;
   }
 
-  tbody tr:hover {
-    background: var(--bg);
+  @media (hover: hover) {
+    tbody tr:hover {
+      background: var(--bg);
+    }
   }
 
   tbody tr:last-child td {

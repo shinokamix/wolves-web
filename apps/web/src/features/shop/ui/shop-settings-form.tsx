@@ -2,26 +2,18 @@ import React, { useState } from 'react';
 import { Form } from '@base-ui/react/form';
 import styled from '@emotion/styled';
 import { CheckCircle } from '@phosphor-icons/react';
-import { Button, Card, TextField } from '@/shared/ui';
+import { Button, TextField } from '@/shared/ui';
 import { useSaveShopMutation, type ShopDto } from '../api/use-shop';
 
-export interface ShopSettingsFormProps {
+interface ShopSettingsFormProps {
   shop: ShopDto | null;
   title?: string;
   description?: string;
   submitLabel?: string;
 }
 
-const Wrapper = styled(Card)`
-  max-width: 520px;
-  padding: clamp(16px, 3vw, 24px);
-
-  h1 {
-    margin: 0 0 6px;
-    font-size: 22px;
-    font-weight: 600;
-  }
-
+const Wrapper = styled.section`
+  min-width: 0;
   .desc {
     margin: 0 0 24px;
     font-size: 13px;
@@ -60,8 +52,8 @@ const Wrapper = styled(Card)`
 
 export function ShopSettingsForm({
   shop,
-  title = 'Магазин',
-  description = 'Это название отображается в меню и над отчётами.',
+  title,
+  description = 'Название отображается в боковом меню.',
   submitLabel = 'Сохранить',
 }: ShopSettingsFormProps) {
   const saveShop = useSaveShopMutation();
@@ -71,12 +63,12 @@ export function ShopSettingsForm({
 
   return (
     <Wrapper>
-      <h1>{title}</h1>
+      {title ? <h1>{title}</h1> : <h2>Магазин</h2>}
       <p className="desc">{description}</p>
 
       <Form
         onFormSubmit={() => {
-          if (!unchanged)
+          if (!unchanged && !saveShop.isPending)
             saveShop.mutate({ name: name.trim() }, { onSuccess: () => setDraft(null) });
         }}
       >
@@ -91,7 +83,7 @@ export function ShopSettingsForm({
           label="Название магазина"
           placeholder="Например, Nordic Basic"
           value={name}
-          disabled={saveShop.isPending}
+          readOnly={saveShop.isPending}
           validate={(value) =>
             typeof value === 'string' && value.trim().length > 0
               ? null
@@ -104,7 +96,12 @@ export function ShopSettingsForm({
         />
 
         <div className="footer">
-          <Button type="submit" disabled={saveShop.isPending || unchanged}>
+          <Button
+            type="submit"
+            aria-busy={saveShop.isPending}
+            focusableWhenDisabled
+            disabled={saveShop.isPending || unchanged}
+          >
             {saveShop.isPending ? 'Сохраняем…' : submitLabel}
           </Button>
           {saveShop.isSuccess ? (

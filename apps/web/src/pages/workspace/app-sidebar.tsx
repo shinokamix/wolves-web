@@ -1,16 +1,8 @@
 import React from 'react';
 import { Link } from '@tanstack/react-router';
+import { workspaceHome } from '@/shared/config';
 import { BrandMark } from '@/shared/ui';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from './sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, useSidebar } from './sidebar';
 import { NavMain } from './nav-main';
 import { NavUser } from './nav-user';
 
@@ -21,39 +13,19 @@ export function AppSidebar({
   onSignOut,
 }: {
   userEmail: string;
-  shopName?: string | null;
+  shopName?: string;
   signingOut: boolean;
   onSignOut: () => void;
 }) {
   const { setOpenMobile } = useSidebar();
-  const title = shopName ?? 'OpenFigures';
 
   return (
     <Sidebar>
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              render={
-                <Link
-                  to="/overview"
-                  onClick={() => {
-                    setOpenMobile(false);
-                  }}
-                />
-              }
-            >
-              <span className="brand-mark">
-                <BrandMark size={23} />
-              </span>
-              <span className="brand-meta">
-                <span className="brand-name">{title}</span>
-                <span className="brand-sub">Финансы магазина</span>
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <Link className="wordmark" to={workspaceHome()} onClick={() => setOpenMobile(false)}>
+          <BrandMark />
+          <span className="brand-sub">{shopName ?? 'Финансы магазина'}</span>
+        </Link>
       </SidebarHeader>
       <SidebarContent>
         <NavMain />

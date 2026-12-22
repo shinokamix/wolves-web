@@ -6,7 +6,7 @@ const globalStyles = css`
 
   :root {
     color-scheme: dark;
-    --bg: #0a0a0a;
+    --bg: #000;
     --surface: #141414;
     --subtle: rgb(255 255 255 / 4%);
     --border: rgb(255 255 255 / 6%);

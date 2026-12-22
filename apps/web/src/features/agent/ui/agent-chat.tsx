@@ -1,101 +1,150 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { Link } from '@tanstack/react-router';
-import { ArrowDown } from '@phosphor-icons/react';
-import { BrandMark, Button, Card } from '@/shared/ui';
+import { CaretDown, Check, Copy } from '@phosphor-icons/react';
+import { Button, Card, glassSurface } from '@/shared/ui';
 import { formatRubExact } from '@/shared/lib/format';
 import { useAgent } from '../api/use-agent';
 import { PromptInput } from './prompt-input';
 import { TurnRail } from './turn-rail';
 
 const Chat = styled.section`
+  --message-surface: color-mix(in srgb, var(--text) 12%, var(--bg));
+  --chat-width: min(46rem, 100% - 96px);
+  @media (max-width: 767px) {
+    --chat-width: calc(100% - 24px);
+  }
   flex: 1;
   min-height: 0;
   height: 100%;
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.6;
   overflow-wrap: anywhere;
   .history {
     position: relative;
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-height: 0;
   }
+  .history[data-composer='true'] {
+    --overlap: 48px;
+  }
   .thread {
+    margin-bottom: calc(-1 * var(--overlap, 0px));
+    scroll-padding-bottom: var(--overlap, 0px);
     position: relative;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
   }
-  .messages {
-    width: min(680px, 100% - 96px);
-    margin: auto;
-    padding: 20px 0 8px;
-    @media (max-width: 767px) {
-      width: calc(100% - 32px);
-    }
+  .history[data-composer='true'][data-at-bottom='false'] .thread {
+    mask-image: linear-gradient(
+      to bottom,
+      black calc(100% - var(--overlap) - 64px),
+      transparent calc(100% - var(--overlap))
+    );
   }
-  .latest {
-    position: absolute;
-    inset: auto 0 6px;
+  .messages {
+    width: var(--chat-width);
     margin: auto;
-    width: 32px;
-    height: 32px;
-    padding: 0;
+    padding: 24px 0 var(--overlap, 0px);
+  }
+  .latest[data-variant='secondary'] {
+    ${glassSurface}
+    --glass-opacity: 86%;
+    border-color: var(--input);
+    position: absolute;
+    bottom: 10px;
+    align-self: center;
+    height: 28px;
+    gap: 5px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    box-shadow: none;
+    @media (hover: hover) {
+      &:hover:not([data-disabled]) {
+        background: var(--surface);
+      }
+    }
+    @media (pointer: coarse) {
+      height: 36px;
+    }
   }
   &[data-empty='true'] {
     overflow: auto;
     padding-block: 36px max(76px, 10dvh);
   }
   .welcome {
-    width: min(680px, 100% - 40px);
-    margin: auto auto 20px;
+    width: var(--chat-width);
+    margin: auto auto 12px;
+    text-align: center;
     flex: none;
   }
   .welcome h1 {
-    font-size: clamp(28px, 3.8vw, 40px);
-    font-weight: 500;
-    letter-spacing: -0.05em;
+    font-size: clamp(24px, 4vw, 30px);
+    font-weight: 400;
+    letter-spacing: -0.025em;
     line-height: 1.15;
     margin: 0;
   }
-  .welcome a {
-    display: inline-block;
-    margin-top: 10px;
-    font-size: 13px;
-    color: var(--muted);
-    text-decoration: none;
-    @media (hover: hover) {
-      &:hover {
-        color: var(--text);
-      }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 6px 0 0 -5px;
+  }
+  .actions button {
+    padding: 0;
+    width: 28px;
+    height: 28px;
+    @media (pointer: coarse) {
+      width: 36px;
+      height: 36px;
+    }
+    border-radius: var(--radius-sm);
+  }
+  .user .actions {
+    justify-content: flex-end;
+    margin: 2px 4px 0 0;
+  }
+  .answer {
+    padding: 2px 4px;
+  }
+  .answer > p {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .user:not(:hover, :focus-within) .actions button,
+    .answer:not(:hover, :focus-within) .actions button {
+      opacity: 0;
     }
   }
-  .suggestions {
-    width: min(680px, 100% - 40px);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 14px auto auto;
+  @media (prefers-reduced-motion: no-preference) {
+    .actions button {
+      transition: opacity var(--motion-quick);
+    }
   }
-  .suggestions button {
-    font-size: 13px;
-    font-weight: 400;
-    white-space: normal;
-    text-align: left;
-    height: auto;
-    padding: 8px 10px;
-    line-height: 1.4;
+  .pending [role='status'] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 4px;
+    font-size: 14px;
+    color: var(--muted);
   }
   .muted a {
     color: var(--text);
     text-underline-offset: 3px;
   }
-  &[data-empty='true'] > .muted {
+  &[data-empty='true'] > :last-child {
     margin-bottom: auto;
   }
   p {
@@ -103,7 +152,7 @@ const Chat = styled.section`
     white-space: pre-wrap;
   }
   > p {
-    width: min(680px, 100% - 40px);
+    width: var(--chat-width);
     margin: 8px auto 0;
   }
   .muted {
@@ -112,23 +161,22 @@ const Chat = styled.section`
   }
   .question {
     width: fit-content;
-    max-width: 88%;
-    margin: 12px 0 24px auto;
-    padding: 10px 16px;
-    background: var(--subtle);
+    max-width: 80%;
+    margin: 0 0 0 auto;
+    padding: 12px;
+    background: var(--message-surface);
     border-radius: var(--radius-panel);
   }
   article,
   .pending {
     display: flow-root;
-    padding-bottom: 24px;
+    padding-bottom: 16px;
   }
-  strong {
-    display: flex;
-    align-items: center;
-    gap: 7px;
+  .user {
     margin-bottom: 8px;
-    font-size: 19px;
+  }
+  .pending .question {
+    margin-bottom: 24px;
   }
   .chart {
     margin-top: 14px;
@@ -146,7 +194,9 @@ const Chat = styled.section`
     white-space: nowrap;
   }
   .bar {
-    height: 4px;
+    height: 5px;
+    border-radius: 4px;
+    overflow: hidden;
     margin: 6px 0 12px;
     background: var(--subtle);
   }
@@ -154,6 +204,7 @@ const Chat = styled.section`
     margin-bottom: 0;
   }
   .bar div {
+    border-radius: inherit;
     height: 100%;
     background: var(--muted);
   }
@@ -165,6 +216,7 @@ const Chat = styled.section`
     grid-column: 2;
   }
   .bar[data-signed='true'] div[data-negative='true'] {
+    background: var(--danger);
     grid-column: 1;
     justify-self: end;
   }
@@ -174,25 +226,72 @@ const Chat = styled.section`
   }
 `;
 
-const suggestions = ['Динамика продаж за неделю', 'Расходы по статьям', 'Топ товаров по выручке'];
+function CopyMessage({ text, label }: { text: string; label: string }) {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  React.useEffect(() => {
+    if (status !== 'copied') return undefined;
+    const timer = window.setTimeout(() => setStatus('idle'), 2000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('copied');
+    } catch {
+      setStatus('failed');
+    }
+  }
+  const title = status === 'copied' ? 'Скопировано' : label;
+  return (
+    <>
+      <Button variant="ghost" aria-label={title} title={title} onClick={() => void copy()}>
+        {status === 'copied' ? <Check size={15} /> : <Copy size={15} />}
+      </Button>
+      {status === 'failed' && <span role="alert">Не удалось скопировать</span>}
+    </>
+  );
+}
 
-export function AgentChat({ shopId, latestPeriod }: { shopId: string; latestPeriod: string }) {
+export function AgentChat({ shopId }: { shopId: string }) {
   const { chat, ask } = useAgent(shopId);
+  const [draft, setDraft] = useState('');
+  function changeDraft(value: string) {
+    if (ask.isError) ask.reset();
+    setDraft(value);
+  }
+  function send(question: string) {
+    pinned.current = true;
+    setDraft('');
+    ask.mutate(question.trim(), { onError: () => setDraft(question) });
+  }
   const thread = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const [atBottom, setAtBottom] = useState(true);
-  const [activeTurn, setActiveTurn] = useState(0);
+  const [visible, setVisible] = useState({ first: 0, last: 0, current: 0 });
   const turns = chat.data?.turns;
   useLayoutEffect(() => {
     const viewport = thread.current;
     if (!viewport) return undefined;
     const articles = Array.from(viewport.querySelectorAll('article'));
+    const questions = Array.from(viewport.querySelectorAll<HTMLElement>('article .question'));
     const update = () => {
       const remaining = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
       pinned.current = remaining < 24;
       setAtBottom(pinned.current);
-      const next = articles.findIndex((article) => article.offsetTop > viewport.scrollTop + 36);
-      setActiveTurn(pinned.current || next === -1 ? articles.length - 1 : Math.max(0, next - 1));
+      const top = viewport.scrollTop;
+      const bottom = top + (viewport.parentElement?.clientHeight ?? viewport.clientHeight);
+      const first = articles.findIndex((article) => article.offsetTop + article.offsetHeight > top);
+      const after = articles.findIndex((article) => article.offsetTop >= bottom);
+      const last = (after < 0 ? articles.length : after) - 1;
+      const question = questions.findIndex(
+        (node) => node.offsetTop + node.offsetHeight > top + 25 && node.offsetTop < bottom,
+      );
+      const current = question < 0 ? first : question;
+      setVisible((previous) =>
+        previous.first === first && previous.last === last && previous.current === current
+          ? previous
+          : { first, last, current },
+      );
     };
     const resize = () => {
       if (pinned.current) viewport.scrollTop = viewport.scrollHeight;
@@ -217,10 +316,9 @@ export function AgentChat({ shopId, latestPeriod }: { shopId: string; latestPeri
       {empty ? (
         <div className="welcome">
           <h1>{chat.data.aiEnabled ? 'Что разберём сегодня?' : 'Данные магазина'}</h1>
-          <Link to="/overview">Последний отчёт WB · {latestPeriod}</Link>
         </div>
       ) : (
-        <div className="history">
+        <div className="history" data-composer={chat.data.aiEnabled} data-at-bottom={atBottom}>
           <div className="thread" role="log" aria-label="История диалога" tabIndex={0} ref={thread}>
             <div className="messages">
               {turns?.map((turn) => {
@@ -228,29 +326,44 @@ export function AgentChat({ shopId, latestPeriod }: { shopId: string; latestPeri
                 const signed = turn.rows.some((row) => row.kopecks < 0);
                 return (
                   <article key={turn.id} id={`turn-${turn.id}`}>
-                    <p className="question">{turn.question}</p>
-                    <strong>
-                      <BrandMark />
-                    </strong>
-                    <p>{turn.answer}</p>
-                    {turn.rows.length > 0 && (
-                      <Card className="chart" aria-label="Разбивка по суммам">
-                        {turn.rows.map((row) => (
-                          <React.Fragment key={row.label}>
-                            <div className="row">
-                              {row.label}
-                              <span>{formatRubExact(row.kopecks)}</span>
-                            </div>
-                            <div className="bar" data-signed={signed} aria-hidden="true">
-                              <div
-                                data-negative={row.kopecks < 0}
-                                style={{ width: `${(Math.abs(row.kopecks) / max) * 100}%` }}
-                              />
-                            </div>
-                          </React.Fragment>
-                        ))}
-                      </Card>
-                    )}
+                    <div className="user">
+                      <p className="question">{turn.question}</p>
+                      <div className="actions">
+                        <CopyMessage text={turn.question} label="Копировать вопрос" />
+                      </div>
+                    </div>
+                    <div className="answer">
+                      <p>{turn.answer}</p>
+                      {turn.rows.length > 0 && (
+                        <Card className="chart" aria-label="Разбивка по суммам">
+                          {turn.rows.map((row) => (
+                            <React.Fragment key={row.label}>
+                              <div className="row">
+                                {row.label}
+                                <span>{formatRubExact(row.kopecks)}</span>
+                              </div>
+                              <div className="bar" data-signed={signed} aria-hidden="true">
+                                <div
+                                  data-negative={row.kopecks < 0}
+                                  style={{ width: `${(Math.abs(row.kopecks) / max) * 100}%` }}
+                                />
+                              </div>
+                            </React.Fragment>
+                          ))}
+                        </Card>
+                      )}
+                      <div className="actions">
+                        <CopyMessage
+                          label="Копировать ответ"
+                          text={[
+                            turn.answer,
+                            ...turn.rows.map(
+                              (row) => `${row.label} — ${formatRubExact(row.kopecks)}`,
+                            ),
+                          ].join('\n')}
+                        />
+                      </div>
+                    </div>
                   </article>
                 );
               })}
@@ -265,11 +378,12 @@ export function AgentChat({ shopId, latestPeriod }: { shopId: string; latestPeri
           {turns && turns.length > 1 && (
             <TurnRail
               turns={turns}
-              active={activeTurn}
+              visible={visible}
+              atBottom={atBottom}
               onSelect={(id) => {
                 const viewport = thread.current;
                 const target = viewport?.querySelector<HTMLElement>(`#turn-${id}`);
-                if (viewport && target) viewport.scrollTop = target.offsetTop - 16;
+                if (viewport && target) viewport.scrollTop = target.offsetTop - 24;
               }}
             />
           )}
@@ -277,39 +391,26 @@ export function AgentChat({ shopId, latestPeriod }: { shopId: string; latestPeri
             <Button
               className="latest"
               variant="secondary"
+              onPointerDown={(event) => event.preventDefault()}
+              title="К последнему сообщению"
               aria-label="К последнему сообщению"
               onClick={() => {
                 const viewport = thread.current;
                 if (viewport) viewport.scrollTop = viewport.scrollHeight;
               }}
             >
-              <ArrowDown size={16} />
+              <CaretDown size={14} weight="bold" /> В конец
             </Button>
           )}
         </div>
       )}
       {ask.isError && <p role="alert">{ask.error.message}</p>}
       {chat.data.aiEnabled ? (
-        <PromptInput
-          pending={ask.isPending}
-          onSend={(question, options) => {
-            pinned.current = true;
-            ask.mutate(question, options);
-          }}
-        />
+        <PromptInput pending={ask.isPending} draft={draft} onChange={changeDraft} onSend={send} />
       ) : (
         <p className="muted">
           Аналитик не подключён. <Link to="/overview">Открыть обзор</Link>
         </p>
-      )}
-      {empty && chat.data.aiEnabled && (
-        <div className="suggestions">
-          {suggestions.map((question) => (
-            <Button key={question} variant="ghost" onClick={() => ask.mutate(question)}>
-              {question}
-            </Button>
-          ))}
-        </div>
       )}
     </Chat>
   );

@@ -6,7 +6,6 @@ import { AgentChat } from '@/features/agent';
 import { ReportUploadCard, useReportsQuery } from '@/features/reports';
 import { ShopSettingsForm, useShopQuery } from '@/features/shop';
 import { Button } from '@/shared/ui';
-import { formatDateRange } from '@/shared/lib/format';
 
 const Setup = styled.section`
   width: min(100%, 480px);
@@ -83,10 +82,5 @@ export default function AgentPage() {
         </Button>
       </Setup>
     );
-  return (
-    <AgentChat
-      shopId={shop.data.id}
-      latestPeriod={formatDateRange(latest.periodStart, latest.periodEnd)}
-    />
-  );
+  return <AgentChat shopId={shop.data.id} />;
 }

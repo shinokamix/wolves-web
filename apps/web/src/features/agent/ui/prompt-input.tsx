@@ -1,36 +1,40 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import styled from '@emotion/styled';
-import { ArrowUp } from '@phosphor-icons/react';
-import { Button } from '@/shared/ui';
+import { ArrowUp, SpinnerGap } from '@phosphor-icons/react';
+import { Button, glassSurface } from '@/shared/ui';
 
 const Composer = styled.form`
-  margin: 12px auto 0;
-  width: min(680px, 100% - 40px);
+  ${glassSurface}
+  --surface: color-mix(in srgb, var(--bg) 93%, white);
+  --glass-opacity: 80%;
+  border-color: rgb(255 255 255 / 5%);
+  position: relative;
+  margin: 0 auto;
+  width: var(--chat-width);
   flex: none;
   display: flex;
   align-items: flex-end;
   gap: 8px;
   padding: 8px 8px 8px 16px;
-  background: color-mix(in srgb, var(--text) 6%, var(--bg));
-  border: 1px solid var(--input);
   border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-control);
+  box-shadow: inset 0 1px rgb(255 255 255 / 3%);
   &:focus-within {
-    border-color: var(--ring);
-    box-shadow: var(--shadow-focus);
+    border-color: color-mix(in srgb, var(--ring) 55%, transparent);
     outline: 2px solid transparent;
   }
   textarea {
     flex: 1;
+    align-self: center;
     min-width: 0;
-    max-height: min(144px, 30dvh);
-    padding: 5px 0;
+    min-height: 1.5em;
+    max-height: min(240px, 30dvh);
+    padding: 0;
     border: none;
     outline: none;
     background: transparent;
     color: var(--text);
     font: inherit;
-    line-height: 22px;
+    line-height: 1.5;
     resize: none;
     @media (max-width: 767px) {
       font-size: 16px;
@@ -39,21 +43,42 @@ const Composer = styled.form`
   textarea::placeholder {
     color: var(--muted);
   }
+  span {
+    align-self: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [aria-busy='true'] svg {
+      animation: spin 1s linear infinite;
+    }
+  }
   button {
+    flex: none;
     width: 32px;
     height: 32px;
     padding: 0;
     border-radius: 50%;
+    @media (max-width: 639px) {
+      width: 36px;
+      height: 36px;
+    }
   }
 `;
 
 type PromptInputProps = {
   pending: boolean;
-  onSend: (question: string, options: { onError: () => void }) => void;
+  draft: string;
+  onChange: (value: string) => void;
+  onSend: (question: string) => void;
 };
 
-export function PromptInput({ pending, onSend }: PromptInputProps) {
-  const [draft, setDraft] = useState('');
+export function PromptInput({ pending, draft, onChange, onSend }: PromptInputProps) {
   const input = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
   const disabled = pending || !draft.trim();
@@ -70,8 +95,7 @@ export function PromptInput({ pending, onSend }: PromptInputProps) {
       onSubmit={(event) => {
         event.preventDefault();
         if (disabled || composing.current) return;
-        onSend(draft.trim(), { onError: () => setDraft(draft) });
-        setDraft('');
+        onSend(draft);
         input.current?.focus();
       }}
     >
@@ -81,10 +105,10 @@ export function PromptInput({ pending, onSend }: PromptInputProps) {
         rows={1}
         maxLength={800}
         aria-label="Вопрос аналитику"
-        placeholder="Задайте вопрос…"
+        placeholder="Спросите что угодно…"
         value={draft}
         readOnly={pending}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => onChange(event.target.value)}
         onCompositionStart={() => {
           composing.current = true;
         }}
@@ -103,8 +127,14 @@ export function PromptInput({ pending, onSend }: PromptInputProps) {
           if (!disabled) event.currentTarget.form?.requestSubmit();
         }}
       />
-      <Button type="submit" aria-label="Отправить" disabled={disabled}>
-        <ArrowUp size={17} weight="bold" />
+      {draft.length >= 700 && <span>{draft.length}/800</span>}
+      <Button
+        type="submit"
+        aria-label={pending ? 'Ждём ответ' : 'Отправить'}
+        aria-busy={pending}
+        disabled={disabled}
+      >
+        {pending ? <SpinnerGap size={17} /> : <ArrowUp size={17} weight="bold" />}
       </Button>
     </Composer>
   );

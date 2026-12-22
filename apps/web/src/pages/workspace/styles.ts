@@ -13,7 +13,7 @@ export const workspaceStyles = css`
     flex-shrink: 0;
     height: 56px;
     padding: 0 24px;
-    background: var(--surface);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
     font-weight: 500;
   }

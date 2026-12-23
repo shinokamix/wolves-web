@@ -1,40 +1,37 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import styled from '@emotion/styled';
 import { ArrowUp, SpinnerGap } from '@phosphor-icons/react';
-import { Button, glassSurface } from '@/shared/ui';
+import { Button } from '@/shared/ui';
+import { chatGlass } from './chat-glass';
 
 const Composer = styled.form`
-  ${glassSurface}
-  --surface: color-mix(in srgb, var(--bg) 93%, white);
-  --glass-opacity: 80%;
-  border-color: rgb(255 255 255 / 5%);
-  position: relative;
+  ${chatGlass}
   margin: 0 auto;
   width: var(--chat-width);
   flex: none;
+  position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
+  padding: 7px 7px 7px 15px;
   border-radius: var(--radius-panel);
-  box-shadow: inset 0 1px rgb(255 255 255 / 3%);
   &:focus-within {
     border-color: color-mix(in srgb, var(--ring) 55%, transparent);
     outline: 2px solid transparent;
   }
   textarea {
     flex: 1;
-    align-self: center;
     min-width: 0;
-    min-height: 1.5em;
-    max-height: min(240px, 30dvh);
+    min-height: 1lh;
+    max-height: min(200px, 30dvh);
     padding: 0;
     border: none;
     outline: none;
     background: transparent;
     color: var(--text);
     font: inherit;
-    line-height: 1.5;
+    font-size: 14px;
+    line-height: 1.625;
     resize: none;
     @media (max-width: 767px) {
       font-size: 16px;
@@ -43,8 +40,7 @@ const Composer = styled.form`
   textarea::placeholder {
     color: var(--muted);
   }
-  span {
-    align-self: center;
+  > span {
     color: var(--muted);
     font-size: 12px;
   }
@@ -58,12 +54,19 @@ const Composer = styled.form`
       animation: spin 1s linear infinite;
     }
   }
-  button {
+  > button {
     flex: none;
+    align-self: flex-end;
     width: 32px;
     height: 32px;
     padding: 0;
     border-radius: 50%;
+    &[data-disabled] {
+      background: color-mix(in srgb, var(--text) 12%, transparent);
+      border-color: transparent;
+      color: var(--muted);
+      opacity: 1;
+    }
     @media (max-width: 639px) {
       width: 36px;
       height: 36px;
@@ -134,7 +137,7 @@ export function PromptInput({ pending, draft, onChange, onSend }: PromptInputPro
         aria-busy={pending}
         disabled={disabled}
       >
-        {pending ? <SpinnerGap size={17} /> : <ArrowUp size={17} weight="bold" />}
+        {pending ? <SpinnerGap size={16} /> : <ArrowUp size={16} weight="bold" />}
       </Button>
     </Composer>
   );

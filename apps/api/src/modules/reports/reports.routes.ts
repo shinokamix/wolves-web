@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { AppDb } from '../../core/db.js';
 import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/http.js';
-import { findUserShop } from '../shops/index.js';
+import { findUserShop, getOrCreateUserShop } from '../shops/index.js';
 import {
   ExpenseCategorySchema,
   MarketplaceSchema,
@@ -96,7 +96,7 @@ const uploadReportRoute = createRoute({
       },
     },
     400: {
-      description: 'Invalid file or missing shop',
+      description: 'Invalid file',
       content: { 'application/json': { schema: ErrorSchema } },
     },
     404: {
@@ -157,8 +157,7 @@ export function createReportRoutes(
   });
   router.openapi(startSyncRoute, async (context) => {
     const db = getDb();
-    const shop = await findUserShop(db, getAuthUser(context).id);
-    if (!shop) throw new HttpError(400, 'Сначала создайте магазин в настройках.');
+    const shop = await getOrCreateUserShop(db, getAuthUser(context).id);
     const sync = await queueSync(db, shop, context.req.valid('json'));
     void runSync(db, wbFetch, shop.id).catch(() => console.error('Failed to start WB sync'));
     return context.json(sync, 202);
@@ -188,10 +187,7 @@ export function createReportRoutes(
   router.openapi(uploadReportRoute, async (context) => {
     const user = getAuthUser(context);
     const db = getDb();
-    const shop = await findUserShop(db, user.id);
-    if (!shop) {
-      throw new HttpError(400, 'Сначала создайте магазин в настройках');
-    }
+    const shop = await getOrCreateUserShop(db, user.id);
 
     const { file: uploaded, marketplace } = context.req.valid('form');
     if (marketplace !== 'wb') await requireMarketplace(db, shop.id, marketplace);

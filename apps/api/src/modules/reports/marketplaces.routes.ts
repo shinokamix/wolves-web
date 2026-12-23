@@ -2,7 +2,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { and, eq } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
 import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/http.js';
-import { decryptToken, encryptToken, findUserShop } from '../shops/index.js';
+import { decryptToken, encryptToken, findUserShop, getOrCreateUserShop } from '../shops/index.js';
 import {
   fetchOzonDay,
   fetchYandexReport,
@@ -141,8 +141,7 @@ export function createMarketplaceRoutes(getDb: () => AppDb, request: typeof fetc
 
   router.openapi(save, async (context) => {
     const db = getDb();
-    const shop = await findUserShop(db, getAuthUser(context).id);
-    if (!shop) throw new HttpError(404, 'Сначала создайте магазин.');
+    const shop = await getOrCreateUserShop(db, getAuthUser(context).id);
     const { marketplace } = context.req.valid('param');
     const { credentials } = context.req.valid('json');
     if (credentials && !ApiMarketplaceSchema.safeParse(marketplace).success) {

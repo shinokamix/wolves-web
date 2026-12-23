@@ -2,9 +2,10 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { Link } from '@tanstack/react-router';
 import { CaretDown, Check, Copy } from '@phosphor-icons/react';
-import { Button, Card, glassSurface } from '@/shared/ui';
+import { Button, Card } from '@/shared/ui';
 import { formatRubExact } from '@/shared/lib/format';
 import { useAgent } from '../api/use-agent';
+import { chatGlass } from './chat-glass';
 import { PromptInput } from './prompt-input';
 import { TurnRail } from './turn-rail';
 
@@ -17,7 +18,8 @@ const Chat = styled.section`
   flex: 1;
   min-height: 0;
   height: 100%;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  --chat-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-bottom: var(--chat-bottom);
   display: flex;
   flex-direction: column;
   font-size: 15px;
@@ -30,8 +32,15 @@ const Chat = styled.section`
     flex: 1;
     min-height: 0;
   }
-  .history[data-composer='true'] {
-    --overlap: 48px;
+  .composer {
+    position: relative;
+    flex: none;
+  }
+  .composer > p {
+    width: var(--chat-width);
+    margin: 0 auto;
+    padding-block: 8px;
+    background: var(--bg);
   }
   .thread {
     margin-bottom: calc(-1 * var(--overlap, 0px));
@@ -44,22 +53,13 @@ const Chat = styled.section`
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
   }
-  .history[data-composer='true'][data-at-bottom='false'] .thread {
-    mask-image: linear-gradient(
-      to bottom,
-      black calc(100% - var(--overlap) - 64px),
-      transparent calc(100% - var(--overlap))
-    );
-  }
   .messages {
     width: var(--chat-width);
     margin: auto;
     padding: 24px 0 var(--overlap, 0px);
   }
-  .latest[data-variant='secondary'] {
-    ${glassSurface}
-    --glass-opacity: 86%;
-    border-color: var(--input);
+  button.latest[data-variant='secondary']:not([data-disabled]) {
+    ${chatGlass}
     position: absolute;
     bottom: 10px;
     align-self: center;
@@ -68,10 +68,9 @@ const Chat = styled.section`
     padding: 0 11px;
     border-radius: 999px;
     font-size: 12px;
-    box-shadow: none;
     @media (hover: hover) {
-      &:hover:not([data-disabled]) {
-        background: var(--surface);
+      &:hover {
+        border-color: var(--input);
       }
     }
     @media (pointer: coarse) {
@@ -265,13 +264,15 @@ export function AgentChat({ shopId }: { shopId: string }) {
     ask.mutate(question.trim(), { onError: () => setDraft(question) });
   }
   const thread = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const [atBottom, setAtBottom] = useState(true);
   const [visible, setVisible] = useState({ first: 0, last: 0, current: 0 });
   const turns = chat.data?.turns;
   useLayoutEffect(() => {
     const viewport = thread.current;
-    if (!viewport) return undefined;
+    const history = viewport?.parentElement;
+    if (!viewport || !history) return undefined;
     const articles = Array.from(viewport.querySelectorAll('article'));
     const questions = Array.from(viewport.querySelectorAll<HTMLElement>('article .question'));
     const update = () => {
@@ -279,7 +280,7 @@ export function AgentChat({ shopId }: { shopId: string }) {
       pinned.current = remaining < 24;
       setAtBottom(pinned.current);
       const top = viewport.scrollTop;
-      const bottom = top + (viewport.parentElement?.clientHeight ?? viewport.clientHeight);
+      const bottom = top + history.clientHeight;
       const first = articles.findIndex((article) => article.offsetTop + article.offsetHeight > top);
       const after = articles.findIndex((article) => article.offsetTop >= bottom);
       const last = (after < 0 ? articles.length : after) - 1;
@@ -293,20 +294,24 @@ export function AgentChat({ shopId }: { shopId: string }) {
           : { first, last, current },
       );
     };
+    const panel = composer.current;
     const resize = () => {
+      const overlap = panel ? `calc(${panel.offsetHeight}px + var(--chat-bottom))` : '0px';
+      history.style.setProperty('--overlap', overlap);
       if (pinned.current) viewport.scrollTop = viewport.scrollHeight;
       update();
     };
     resize();
     const observer = new ResizeObserver(resize);
-    observer.observe(viewport);
+    observer.observe(history);
+    if (panel) observer.observe(panel);
     if (viewport.firstElementChild) observer.observe(viewport.firstElementChild);
     viewport.addEventListener('scroll', update);
     return () => {
       observer.disconnect();
       viewport.removeEventListener('scroll', update);
     };
-  }, [turns, ask.isPending]);
+  }, [turns, ask.isPending, chat.data?.aiEnabled]);
   if (chat.isPending) return <p>Загружаем диалог…</p>;
   if (chat.isError)
     return <Button onClick={() => void chat.refetch()}>Повторить загрузку диалога</Button>;
@@ -318,7 +323,7 @@ export function AgentChat({ shopId }: { shopId: string }) {
           <h1>{chat.data.aiEnabled ? 'Что разберём сегодня?' : 'Данные магазина'}</h1>
         </div>
       ) : (
-        <div className="history" data-composer={chat.data.aiEnabled} data-at-bottom={atBottom}>
+        <div className="history">
           <div className="thread" role="log" aria-label="История диалога" tabIndex={0} ref={thread}>
             <div className="messages">
               {turns?.map((turn) => {
@@ -404,9 +409,11 @@ export function AgentChat({ shopId }: { shopId: string }) {
           )}
         </div>
       )}
-      {ask.isError && <p role="alert">{ask.error.message}</p>}
       {chat.data.aiEnabled ? (
-        <PromptInput pending={ask.isPending} draft={draft} onChange={changeDraft} onSend={send} />
+        <div className="composer" ref={composer}>
+          {ask.isError && <p role="alert">{ask.error.message}</p>}
+          <PromptInput pending={ask.isPending} draft={draft} onChange={changeDraft} onSend={send} />
+        </div>
       ) : (
         <p className="muted">
           Аналитик не подключён. <Link to="/overview">Открыть обзор</Link>

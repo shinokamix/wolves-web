@@ -4,19 +4,13 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight } from '@phosphor-icons/react';
 import { AgentChat } from '@/features/agent';
 import { ReportUploadCard, useReportsQuery } from '@/features/reports';
-import { ShopSettingsForm, useShopQuery } from '@/features/shop';
+import { useShopQuery } from '@/features/shop';
 import { Button } from '@/shared/ui';
 
 const Setup = styled.section`
   width: min(100%, 480px);
   margin: auto;
   padding-block: 36px;
-  > small {
-    display: block;
-    margin-bottom: 12px;
-    color: var(--muted);
-    font-size: 13px;
-  }
   h1 {
     margin: 0 0 12px;
     font-size: clamp(28px, 4vw, 36px);
@@ -46,29 +40,16 @@ export default function AgentPage() {
         </Button>
       </Setup>
     );
-  if (shop.isPending || (shop.data && reports.isPending))
+  if (shop.isPending || reports.isPending)
     return (
       <Setup>
         <p role="status">Загружаем данные…</p>
-      </Setup>
-    );
-  if (!shop.data)
-    return (
-      <Setup>
-        <small>Шаг 1 из 2</small>
-        <ShopSettingsForm
-          shop={null}
-          title="Как называется магазин?"
-          description="Укажите название для рабочего пространства. На следующем шаге добавим отчёт Wildberries."
-          submitLabel="Продолжить"
-        />
       </Setup>
     );
   const latest = reports.data?.[0];
   if (!latest)
     return (
       <Setup>
-        <small>Шаг 2 из 2</small>
         <h1>Добавьте первый отчёт</h1>
         <p>По нему аналитик сможет ответить на вопросы о продажах, удержаниях и выплатах.</p>
         <ReportUploadCard compact={false} fileInputRef={fileInputRef} marketplace="wb" />

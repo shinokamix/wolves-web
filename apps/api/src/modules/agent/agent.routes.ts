@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
 import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/http.js';
 import { createAnalytics } from '../reports/index.js';
-import { findUserShop } from '../shops/index.js';
+import { findUserShop, getOrCreateUserShop } from '../shops/index.js';
 import { turnSchema, type Turn } from './agent.schema.js';
 import type { createAnalyst } from './agent.service.js';
 import { AnalystError } from './agent.model.js';
@@ -95,8 +95,7 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
   router.openapi(askRoute, async (context) => {
     if (!analyst) throw new HttpError(503, 'AI-аналитик не подключён.');
     const db = getDb();
-    const shop = await findUserShop(db, getAuthUser(context).id);
-    if (!shop) throw new HttpError(400, 'Сначала создайте магазин.');
+    const shop = await getOrCreateUserShop(db, getAuthUser(context).id);
     const { question } = context.req.valid('json');
     const byShop = eq(turns.shopId, shop.id);
     await reserveRequest(db, shop.id);

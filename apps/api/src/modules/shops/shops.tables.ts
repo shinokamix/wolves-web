@@ -8,7 +8,6 @@ export const shops = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    name: text('name').notNull(),
     wbTokenEncrypted: text('wb_token_encrypted'),
     wbTokenExpiresAt: timestamp('wb_token_expires_at', { withTimezone: true }),
     wbTokenCheckedAt: timestamp('wb_token_checked_at', { withTimezone: true }),

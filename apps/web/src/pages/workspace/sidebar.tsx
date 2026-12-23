@@ -62,22 +62,15 @@ const sidebarStyles = css`
     width: 100%;
     height: 100dvh;
     overflow: hidden;
-    background: var(--surface);
+    background: var(--bg);
     color: var(--text);
   }
 
   @media (min-width: 768px) {
-    [data-slot='sidebar-wrapper'] {
-      padding: 8px;
-    }
-    [data-slot='sidebar-inset'] {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-panel);
-    }
     [data-slot='sidebar-wrapper'] > [data-slot='sidebar-inner'] {
       flex: none;
-      width: calc(var(--sidebar-width) - 8px);
-      padding-right: 8px;
+      width: var(--sidebar-width);
+      border-right: 1px solid var(--border);
     }
   }
 
@@ -89,13 +82,26 @@ const sidebarStyles = css`
     min-height: 0;
   }
 
+  [data-slot='sidebar-wrapper'] > [data-compact='true'] {
+    width: 61px;
+  }
+
+  [data-compact='true'] [data-sidebar='menu-button'] {
+    justify-content: center;
+    padding: 0;
+  }
+
   [data-slot='sidebar-header'],
   [data-slot='sidebar-footer'] {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     flex-shrink: 0;
-    gap: 8px;
-    padding: 8px;
+    padding: 12px 8px;
+  }
+
+  [data-slot='sidebar-header'] {
+    padding-block: 4px;
+    min-height: 52px;
   }
 
   [data-slot='sidebar-content'] {
@@ -122,50 +128,38 @@ const sidebarStyles = css`
   [data-sidebar='menu-button'] {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
     border: none;
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--text);
+    color: var(--muted);
     font-weight: 500;
     text-align: left;
     text-decoration: none;
     cursor: pointer;
-  }
 
-  [data-sidebar='menu-button'][data-size='default'] {
     height: 32px;
-    padding: 0 8px;
-    font-size: 14px;
-  }
-
-  [data-sidebar='menu-button'][data-size='lg'] {
-    height: 48px;
-    padding: 8px;
-    font-size: 14px;
+    padding: 0 10px;
+    font-size: 13px;
   }
 
   [data-sidebar='menu-button'] svg {
     flex-shrink: 0;
   }
 
-  [data-sidebar='menu-button'][aria-expanded='true'],
   [data-sidebar='menu-button'][aria-current='page'] {
-    background: var(--subtle);
-  }
-
-  [data-sidebar='menu-button'][aria-current='page'] {
-    font-weight: 600;
+    color: var(--text);
+    background: var(--input);
   }
 
   [data-sidebar='trigger'] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
-    margin-left: -4px;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: none;
     border-radius: var(--radius);
@@ -182,11 +176,7 @@ const sidebarStyles = css`
     }
   }
   @media (pointer: coarse) {
-    [data-sidebar='trigger'] {
-      width: 44px;
-      height: 44px;
-    }
-    [data-sidebar='menu-button'][data-size='default'] {
+    [data-sidebar='menu-button'] {
       height: 44px;
     }
   }
@@ -204,6 +194,14 @@ const sidebarStyles = css`
     min-width: 0;
     min-height: 0;
     overflow: auto;
+    background: var(--bg);
+  }
+
+  [data-slot='sidebar-inset'] > [data-sidebar='trigger'] {
+    position: sticky;
+    top: 4px;
+    z-index: 5;
+    margin: 4px 8px 0;
     background: var(--bg);
   }
 
@@ -226,17 +224,17 @@ const sidebarStyles = css`
     height: 100%;
     padding: 0;
     outline: none;
-    background: var(--surface);
+    background: var(--bg);
     border-right: 1px solid var(--border);
   }
 
   [data-slot='sidebar-sheet'] [data-slot='sidebar-header'] {
-    padding-right: 56px;
+    padding-left: 52px;
   }
   [data-slot='sidebar-close'] {
     position: absolute;
-    top: 10px;
-    right: 8px;
+    top: 4px;
+    left: 8px;
     display: grid;
     place-items: center;
     width: 44px;
@@ -329,11 +327,11 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 export function Sidebar({ children }: { children: React.ReactNode }) {
   const { isMobile, open, openMobile, setOpenMobile } = useSidebar();
   const navigation = (
-    <nav data-slot="sidebar-inner" aria-label="Навигация">
+    <nav data-slot="sidebar-inner" data-compact={!isMobile && !open} aria-label="Навигация">
       {children}
     </nav>
   );
-  if (!isMobile) return open ? navigation : null;
+  if (!isMobile) return navigation;
 
   return (
     <Dialog.Root open={openMobile} onOpenChange={setOpenMobile}>
@@ -372,7 +370,13 @@ export function SidebarTrigger() {
 }
 
 export function SidebarInset({ children }: { children: React.ReactNode }) {
-  return <main data-slot="sidebar-inset">{children}</main>;
+  const { isMobile } = useSidebar();
+  return (
+    <main data-slot="sidebar-inset">
+      {isMobile && <SidebarTrigger />}
+      {children}
+    </main>
+  );
 }
 
 export function SidebarHeader({ children }: { children: React.ReactNode }) {

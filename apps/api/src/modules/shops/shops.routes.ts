@@ -4,9 +4,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { AppDb } from '../../core/db.js';
 import { createRouter, ErrorSchema, getAuthUser, HttpError } from '../../core/http.js';
 import {
-  SavedShopResponseSchema,
+  ShopLookupSchema,
   ShopResponseSchema,
-  UpsertShopInputSchema,
   WbTokenInputSchema,
   type ShopDto,
 } from './shops.schema.js';
@@ -16,7 +15,6 @@ import { decryptToken, encryptToken, verifyToken } from './wb-token.service.js';
 function toShopDto(row: ShopRow): ShopDto {
   return {
     id: row.id,
-    name: row.name,
     wbTokenCheckedAt: row.wbTokenCheckedAt?.toISOString() ?? null,
     wbTokenRejected: row.wbTokenRejected,
     wbTokenExpiresAt: row.wbTokenExpiresAt?.toISOString() ?? null,
@@ -28,55 +26,46 @@ export async function findUserShop(db: AppDb, userId: string): Promise<ShopRow |
   return row ?? null;
 }
 
+export async function getOrCreateUserShop(db: AppDb, userId: string): Promise<ShopRow> {
+  const existing = await findUserShop(db, userId);
+  if (existing) return existing;
+
+  const [created] = await db
+    .insert(shops)
+    .values({ id: crypto.randomUUID(), userId })
+    .onConflictDoNothing({ target: shops.userId })
+    .returning();
+  const shop = created ?? (await findUserShop(db, userId));
+  if (!shop) throw new HttpError(500, 'Не удалось создать магазин');
+  return shop;
+}
+
+const unauthorized = {
+  description: 'Unauthorized',
+  content: { 'application/json': { schema: ErrorSchema } },
+};
+
 const getShopRoute = createRoute({
   method: 'get',
   path: '/',
   responses: {
     200: {
-      description: 'Active shop for the current user',
-      content: {
-        'application/json': {
-          schema: ShopResponseSchema,
-        },
-      },
+      description: 'Current user’s shop, or null if none exists',
+      content: { 'application/json': { schema: ShopLookupSchema } },
     },
-    401: {
-      description: 'Unauthorized',
-      content: { 'application/json': { schema: ErrorSchema } },
-    },
+    401: unauthorized,
   },
 });
 
-const upsertShopRoute = createRoute({
+const ensureShopRoute = createRoute({
   method: 'put',
   path: '/',
-  request: {
-    body: {
-      required: true,
-      content: {
-        'application/json': {
-          schema: UpsertShopInputSchema,
-        },
-      },
-    },
-  },
   responses: {
     200: {
-      description: 'Created or updated shop',
-      content: {
-        'application/json': {
-          schema: SavedShopResponseSchema,
-        },
-      },
+      description: 'Create the shop if missing and return it',
+      content: { 'application/json': { schema: ShopResponseSchema } },
     },
-    400: {
-      description: 'Validation failed',
-      content: { 'application/json': { schema: ErrorSchema } },
-    },
-    401: {
-      description: 'Unauthorized',
-      content: { 'application/json': { schema: ErrorSchema } },
-    },
+    401: unauthorized,
   },
 });
 
@@ -126,51 +115,17 @@ export function createShopRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
   const router = createRouter();
 
   router.openapi(getShopRoute, async (context) => {
-    const user = getAuthUser(context);
-    const shop = await findUserShop(getDb(), user.id);
+    const shop = await findUserShop(getDb(), getAuthUser(context).id);
     return context.json({ shop: shop ? toShopDto(shop) : null }, 200);
   });
 
-  router.openapi(upsertShopRoute, async (context) => {
-    const user = getAuthUser(context);
-    const input = context.req.valid('json');
-    const db = getDb();
-    const existing = await findUserShop(db, user.id);
-
-    if (existing) {
-      const [updated] = await db
-        .update(shops)
-        .set({
-          name: input.name,
-          updatedAt: new Date(),
-        })
-        .where(eq(shops.id, existing.id))
-        .returning();
-      if (!updated) {
-        throw new HttpError(500, 'Не удалось обновить магазин');
-      }
-      return context.json({ shop: toShopDto(updated) }, 200);
-    }
-
-    const [created] = await db
-      .insert(shops)
-      .values({
-        id: crypto.randomUUID(),
-        userId: user.id,
-        name: input.name,
-      })
-      .returning();
-
-    if (!created) {
-      throw new HttpError(500, 'Не удалось создать магазин');
-    }
-
-    return context.json({ shop: toShopDto(created) }, 200);
+  router.openapi(ensureShopRoute, async (context) => {
+    const shop = await getOrCreateUserShop(getDb(), getAuthUser(context).id);
+    return context.json({ shop: toShopDto(shop) }, 200);
   });
 
   router.openapi(connect, async (context) => {
-    const shop = await findUserShop(getDb(), getAuthUser(context).id);
-    if (!shop) throw new HttpError(404, 'Сначала сохраните магазин.');
+    const shop = await getOrCreateUserShop(getDb(), getAuthUser(context).id);
     const { token } = context.req.valid('json');
     const wbTokenExpiresAt = await verifyToken(token, wbFetch);
     const [updated] = await getDb()

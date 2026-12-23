@@ -57,7 +57,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Active shop for the current user */
+                /** @description Current user’s shop, or null if none exists */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -66,7 +66,6 @@ export interface paths {
                         "application/json": {
                             shop: {
                                 id: string;
-                                name: string;
                                 wbTokenCheckedAt: string | null;
                                 wbTokenRejected: boolean;
                                 wbTokenExpiresAt: string | null;
@@ -95,15 +94,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Created or updated shop */
+                /** @description Create the shop if missing and return it */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -112,23 +105,10 @@ export interface paths {
                         "application/json": {
                             shop: {
                                 id: string;
-                                name: string;
                                 wbTokenCheckedAt: string | null;
                                 wbTokenRejected: boolean;
                                 wbTokenExpiresAt: string | null;
                             };
-                        };
-                    };
-                };
-                /** @description Validation failed */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
                         };
                     };
                 };
@@ -1091,7 +1071,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Invalid file or missing shop */
+                /** @description Invalid file */
                 400: {
                     headers: {
                         [name: string]: unknown;

@@ -197,9 +197,9 @@ function Components() {
           }}
         >
           <TextField
-            name="shop"
-            label="Название магазина"
-            placeholder="Мой магазин"
+            name="report"
+            label="Название отчёта"
+            placeholder="Продажи за неделю"
             readOnly={pending}
             hint={state === 'done' ? 'Название проверено' : 'Не менее двух символов'}
             onValueChange={() => setState('idle')}

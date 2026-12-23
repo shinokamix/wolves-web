@@ -9,14 +9,10 @@ import {
   useReportsQuery,
   type Marketplace,
 } from '@/features/reports';
-import { ShopSettingsForm, useShopQuery } from '@/features/shop';
+import { useShopQuery } from '@/features/shop';
 import { Button, SelectField } from '@/shared/ui';
 
 const Dashboard = styled.div`
-  .setup {
-    width: min(100%, 460px);
-    margin: clamp(36px, 14vh, 144px) auto 0;
-  }
   h1 {
     margin: 0 0 10px;
     font-weight: 500;
@@ -52,7 +48,7 @@ const Dashboard = styled.div`
 `;
 
 export default function OverviewPage() {
-  const shopQuery = useShopQuery(true);
+  const shopQuery = useShopQuery();
   const marketplaces = useMarketplaces(Boolean(shopQuery.data));
   const [selectedMarketplace, setSelectedMarketplace] = useState<Marketplace>('wb');
   const addedMarketplace = marketplaces.data?.find(
@@ -68,11 +64,9 @@ export default function OverviewPage() {
     })),
   ];
 
-  const shop = shopQuery.data ?? null;
-
   return (
     <Dashboard>
-      {shop && (
+      {shopQuery.data && (
         <div className="marketplaces">
           <h1>Обзор</h1>
           {items.length > 1 ? (
@@ -117,15 +111,6 @@ export default function OverviewPage() {
             Повторить
           </Button>
         </div>
-      ) : !shop ? (
-        <div className="setup">
-          <ShopSettingsForm
-            shop={null}
-            title="Настройте магазин"
-            description="Укажите название магазина, затем добавьте площадку или загрузите отчёт Wildberries."
-            submitLabel="Продолжить"
-          />
-        </div>
       ) : reportsQuery.isPending ? (
         <p className="sub">Загружаем отчёты…</p>
       ) : reportsQuery.isError ? (
@@ -144,13 +129,14 @@ export default function OverviewPage() {
         <OverviewDashboard
           key={marketplace}
           reports={reportsQuery.data}
-          shopId={shop.id}
+          shopId={shopQuery.data.id}
           marketplace={marketplace}
           addedMarketplace={addedMarketplace}
           connection={
-            !shop.wbTokenExpiresAt
+            !shopQuery.data.wbTokenExpiresAt
               ? 'missing'
-              : shop.wbTokenRejected || Date.parse(shop.wbTokenExpiresAt) <= Date.now()
+              : shopQuery.data.wbTokenRejected ||
+                  Date.parse(shopQuery.data.wbTokenExpiresAt) <= Date.now()
                 ? 'invalid'
                 : 'connected'
           }

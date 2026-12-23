@@ -78,7 +78,6 @@ const registerRoute = createRoute({
 const overviewRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/overview',
-  staticData: { title: 'Обзор' },
   component: OverviewPage,
 });
 
@@ -88,14 +87,12 @@ const agentRoute = createRoute({
   beforeLoad: () => {
     if (!agentEnabled()) throw redirect({ to: '/overview' });
   },
-  staticData: { title: 'Аналитик' },
   component: AgentPage,
 });
 
 const settingsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/settings',
-  staticData: { title: 'Настройки' },
   component: SettingsPage,
 });
 
@@ -124,9 +121,5 @@ export type AppRouter = ReturnType<typeof createAppRouter>;
 declare module '@tanstack/react-router' {
   interface Register {
     router: AppRouter;
-  }
-
-  interface StaticDataRouteOption {
-    title?: string;
   }
 }

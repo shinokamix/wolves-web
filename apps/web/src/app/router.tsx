@@ -9,6 +9,7 @@ import {
 import HomePage from '@/pages/home';
 import DemoPage from '@/pages/demo';
 import AgentPage from '@/pages/agent';
+import GuestLayout from '@/pages/guest';
 import LoginPage from '@/pages/login';
 import NotFoundPage from '@/pages/not-found';
 import OverviewPage from '@/pages/overview';
@@ -16,12 +17,8 @@ import RegisterPage from '@/pages/register';
 import SettingsPage from '@/pages/settings';
 import WorkspaceLayout from '@/pages/workspace';
 import { authClient } from '@/shared/api/auth-client';
-import { agentEnabled, appBase, workspaceHome } from '@/shared/config';
-
-async function currentUser() {
-  const { data } = await authClient.getSession();
-  return data?.user;
-}
+import { agentEnabled, appBase } from '@/shared/config';
+import { RouteError } from './route-error';
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -30,19 +27,18 @@ const rootRoute = createRootRoute({
 const guestRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: '_guest',
-  beforeLoad: async () => {
-    if (await currentUser()) {
-      throw redirect({ to: workspaceHome() });
-    }
-  },
-  component: Outlet,
+  component: GuestLayout,
 });
 
 const workspaceRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: '_workspace',
   beforeLoad: async () => {
-    const user = await currentUser();
+    const { data, error } = await authClient.getSession();
+    if (error) {
+      throw new Error('Не удалось проверить сессию', { cause: error });
+    }
+    const user = data?.user;
     if (!user) {
       throw redirect({ to: '/login' });
     }
@@ -52,7 +48,7 @@ const workspaceRoute = createRoute({
 });
 
 const homeRoute = createRoute({
-  getParentRoute: () => guestRoute,
+  getParentRoute: () => rootRoute,
   path: '/',
   component: HomePage,
 });
@@ -64,7 +60,7 @@ const loginRoute = createRoute({
 });
 
 const demoRoute = createRoute({
-  getParentRoute: () => guestRoute,
+  getParentRoute: () => rootRoute,
   path: '/demo',
   component: DemoPage,
 });
@@ -103,8 +99,10 @@ const designRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  homeRoute,
+  demoRoute,
   designRoute,
-  guestRoute.addChildren([homeRoute, demoRoute, loginRoute, registerRoute]),
+  guestRoute.addChildren([loginRoute, registerRoute]),
   workspaceRoute.addChildren([overviewRoute, agentRoute, settingsRoute]),
 ]);
 
@@ -112,6 +110,7 @@ export function createAppRouter() {
   return createRouter({
     routeTree,
     basepath: appBase(),
+    defaultErrorComponent: RouteError,
     defaultNotFoundComponent: NotFoundPage,
   });
 }

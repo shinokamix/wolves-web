@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import { glassSurface } from '@/shared/ui';
+import { subtleGlassSurface } from '@/shared/ui';
 
 export const Landing = styled.div`
   --gutter: clamp(20px, 6vw, 112px);
@@ -8,9 +8,6 @@ export const Landing = styled.div`
   font-size: clamp(16px, 1.22vw, 20px);
   letter-spacing: -0.02em;
 
-  .glass {
-    ${glassSurface}
-  }
   .content {
     width: min(100% - 2 * var(--gutter), 1560px);
     margin-inline: auto;
@@ -22,8 +19,6 @@ export const Landing = styled.div`
   h2,
   h3,
   p,
-  dl,
-  dd,
   ul {
     margin: 0;
   }
@@ -45,7 +40,9 @@ export const Landing = styled.div`
     color: inherit;
     text-decoration: none;
   }
-  button {
+  .menu,
+  .steps button,
+  .choices button {
     padding: 0;
     border: 0;
     background: transparent;
@@ -57,24 +54,21 @@ export const Landing = styled.div`
     outline: 2px solid var(--text);
     outline-offset: 4px;
   }
-  [data-variant='primary'] {
+  .login,
+  .start {
     height: 40px;
     padding-inline: 22px;
     border-radius: 100px;
     font-size: 15px;
   }
-  .brand,
-  .footer-links a,
-  .demo-link,
-  .play {
+  .brand {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-  }
-  .brand {
     font-size: 24px;
   }
   header {
+    ${subtleGlassSurface}
     position: fixed;
     z-index: 3;
     inset: 20px 0 auto;
@@ -95,8 +89,7 @@ export const Landing = styled.div`
     padding-block: 10px;
   }
   @media (hover: hover) {
-    nav a:hover,
-    .footer-links a:hover {
+    nav a:hover {
       text-decoration: underline;
       text-underline-offset: 5px;
     }
@@ -117,7 +110,7 @@ export const Landing = styled.div`
   }
   .cinematic h1,
   .cinematic h2 {
-    font-size: clamp(54px, 7.65vw, 140px);
+    font-size: clamp(36px, 7.65vw, 140px);
     line-height: 0.96;
   }
   .hero p {
@@ -148,34 +141,23 @@ export const Landing = styled.div`
       object-position: 68% center;
     }
   }
-  .play {
-    position: absolute;
-    z-index: 2;
-    right: 20px;
-    bottom: 20px;
-    justify-content: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-  }
-  .cinematic .play {
-    right: max(var(--gutter), (100% - 1560px) / 2);
-    bottom: calc(clamp(56px, 9svh, 120px) + 6px);
-  }
-  @media (hover: hover) {
-    .play:hover {
-      background: var(--surface);
-    }
-  }
   .section,
   .story {
     padding-block: var(--space);
   }
   .story {
     display: grid;
-    grid-template-columns: 55% 40%;
+    grid-template-columns: minmax(0, 55fr) minmax(0, 40fr);
+    grid-template-areas:
+      'summary steps'
+      'note steps';
+    column-gap: 5%;
+    row-gap: clamp(28px, 3vw, 52px);
     justify-content: space-between;
     color: var(--muted);
+  }
+  .story-summary {
+    grid-area: summary;
   }
   .story strong,
   .amount,
@@ -185,14 +167,14 @@ export const Landing = styled.div`
   .story strong,
   .amount,
   .calculation,
-  .steps button span:last-child,
+  .step-amount,
   .plans strong {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
   .amount {
     margin: 28px 0 8px;
-    font-size: min(8.7vw, 154px);
+    font-size: clamp(36px, calc(24px + 6.5vw), 154px);
   }
   @keyframes payout-fade {
     from {
@@ -208,7 +190,7 @@ export const Landing = styled.div`
     }
   }
   .steps {
-    grid-area: 1 / 2 / 5;
+    grid-area: steps;
     align-self: center;
   }
   .steps button {
@@ -230,23 +212,24 @@ export const Landing = styled.div`
   .story [data-applied='false'] {
     color: var(--muted);
   }
-  .story p:last-child {
+  .story-note {
+    grid-area: note;
     max-width: 24em;
-    margin-top: 52px;
   }
   .features,
   .faq,
   .intro {
     display: grid;
-    grid-template-columns: 42% 50%;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 42fr) minmax(0, 50fr);
+    column-gap: 8%;
+    row-gap: clamp(24px, 3vw, 40px);
   }
   .features {
     align-items: center;
   }
   .features p,
   .intro p,
-  details p,
+  .faq details p,
   .plans p {
     color: var(--muted);
     max-width: 34em;
@@ -264,14 +247,14 @@ export const Landing = styled.div`
     overflow: hidden;
   }
   .choices {
-    margin-block: 40px;
+    margin-top: clamp(24px, 3vw, 40px);
   }
   .choices > div,
-  details {
+  .faq details {
     border-bottom: 1px solid var(--border);
   }
   .choices button,
-  summary {
+  .faq summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -299,17 +282,11 @@ export const Landing = styled.div`
     }
   }
   .choices p,
-  details p {
+  .faq details p {
     padding-bottom: 24px;
   }
-  .demo-link {
-    font-weight: 500;
-    border-bottom: 1px solid;
-    padding-bottom: 3px;
-  }
   @media (hover: hover) {
-    .demo-link:hover,
-    summary:hover {
+    .faq summary:hover {
       color: var(--muted);
     }
   }
@@ -325,16 +302,16 @@ export const Landing = styled.div`
   }
   .plans {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: clamp(48px, 6vw, 96px);
     font-size: clamp(15px, 1.12vw, 18px);
   }
   .plans article {
-    padding-right: 2vw;
+    padding-right: clamp(16px, 2vw, 32px);
   }
   .plans article + article {
     border-left: 1px solid var(--border);
-    padding-left: 3vw;
+    padding-left: clamp(16px, 2vw, 32px);
   }
   .plans article:last-child {
     padding-right: 0;
@@ -352,52 +329,30 @@ export const Landing = styled.div`
     letter-spacing: -0.055em;
     line-height: 1.1;
   }
-  ul {
+  .plans ul {
     padding: 0;
   }
-  li {
+  .plans li {
     display: flex;
     gap: 10px;
     margin-top: 13px;
   }
-  li svg {
+  .plans li svg {
     margin-top: 0.24em;
   }
-  li svg,
-  summary svg {
+  .plans li svg,
+  .faq summary svg {
     flex-shrink: 0;
   }
-  summary::-webkit-details-marker {
+  .faq summary {
+    list-style: none;
+  }
+  .faq summary::-webkit-details-marker {
     display: none;
   }
-  details[open] svg {
+  .faq details[open] svg {
     rotate: 45deg;
   }
-  .finish {
-    min-height: 82svh;
-  }
-  footer .content {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 32px;
-    padding-block: 32px;
-  }
-  .footer-links {
-    display: flex;
-    align-items: center;
-    gap: 28px;
-    font-size: 15px;
-  }
-  .footer-links a {
-    min-height: 44px;
-  }
-  .footer-links a:last-child {
-    margin-left: 20px;
-    color: var(--muted);
-  }
-
   @media (max-width: 900px) {
     header {
       top: 12px;
@@ -409,7 +364,7 @@ export const Landing = styled.div`
     header .brand {
       font-size: 21px;
     }
-    header [data-variant='primary'] {
+    .login {
       font-size: 14px;
       padding-inline: 16px;
       height: 36px;
@@ -423,9 +378,6 @@ export const Landing = styled.div`
     }
     nav {
       display: none;
-    }
-    header[data-open='true'] {
-      --glass-opacity: 85%;
     }
     header[data-open='true'] nav {
       grid-area: 2 / 1 / auto / -1;
@@ -441,24 +393,12 @@ export const Landing = styled.div`
     .plans {
       grid-template-columns: 100%;
     }
-    .amount {
-      font-size: 15vw;
-    }
-    .steps {
-      grid-area: auto;
-      margin-top: 24px;
-    }
-    .story p:last-child {
-      margin-top: 28px;
+    .story {
+      grid-template-areas: 'summary' 'steps' 'note';
     }
     .feature-media {
-      margin-top: 40px;
       max-height: 60svh;
       width: 100%;
-    }
-    .intro,
-    .faq {
-      gap: 24px;
     }
     .plans article {
       padding: 0;
@@ -478,11 +418,6 @@ export const Landing = styled.div`
     .cinematic {
       padding-block: 210px 44px;
     }
-    .cinematic h1,
-    .cinematic h2 {
-      font-size: 11.6vw;
-      line-height: 1.02;
-    }
     .hero p {
       margin-top: 16px;
       font-size: 17px;
@@ -494,28 +429,8 @@ export const Landing = styled.div`
       font-size: 15px;
       gap: 10px;
     }
-    .cinematic .play {
-      bottom: 46px;
-    }
     .steps {
       font-size: 14px;
-    }
-    .choices {
-      margin-block: 24px;
-    }
-  }
-  @media (max-width: 560px) {
-    footer .content {
-      padding-block: 24px 12px;
-    }
-    .footer-links {
-      width: 100%;
-      gap: 18px;
-      border-top: 1px solid var(--border);
-      padding-top: 4px;
-    }
-    .footer-links a:last-child {
-      margin-left: auto;
     }
   }
 `;

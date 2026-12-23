@@ -2,10 +2,9 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { Link } from '@tanstack/react-router';
 import { CaretDown, Check, Copy } from '@phosphor-icons/react';
-import { Button, Card } from '@/shared/ui';
+import { Button, Card, subtleGlassSurface } from '@/shared/ui';
 import { formatRubExact } from '@/shared/lib/format';
 import { useAgent } from '../api/use-agent';
-import { chatGlass } from './chat-glass';
 import { PromptInput } from './prompt-input';
 import { TurnRail } from './turn-rail';
 
@@ -59,7 +58,7 @@ const Chat = styled.section`
     padding: 24px 0 var(--overlap, 0px);
   }
   button.latest[data-variant='secondary']:not([data-disabled]) {
-    ${chatGlass}
+    ${subtleGlassSurface}
     position: absolute;
     bottom: 10px;
     align-self: center;

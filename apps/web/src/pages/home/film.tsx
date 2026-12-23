@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pause, Play } from '@phosphor-icons/react';
 
 const films = {
   cover: {
@@ -31,7 +30,6 @@ const films = {
 export function Film({ scene }: { scene: Exclude<keyof typeof films, 'phone'> }) {
   const video = useRef<HTMLVideoElement>(null);
   const paused = useRef(false);
-  const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const cover = scene === 'cover';
   const [{ poster, src }] = useState(() =>
@@ -76,37 +74,17 @@ export function Film({ scene }: { scene: Exclude<keyof typeof films, 'phone'> })
   if (failed) return <img className="film" src={poster} alt="" />;
 
   return (
-    <>
-      <video
-        ref={video}
-        className="film"
-        muted
-        loop
-        playsInline
-        preload="none"
-        src={src}
-        poster={poster}
-        aria-hidden="true"
-        onPlaying={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onError={() => setFailed(true)}
-      />
-      {!cover && (
-        <button
-          type="button"
-          className="glass play"
-          onClick={() => {
-            const element = video.current;
-            if (!element) return;
-            paused.current = !element.paused;
-            if (paused.current) element.pause();
-            else play(element);
-          }}
-          aria-label={playing ? 'Приостановить видео' : 'Воспроизвести видео'}
-        >
-          {playing ? <Pause size={17} weight="fill" /> : <Play size={17} weight="fill" />}
-        </button>
-      )}
-    </>
+    <video
+      ref={video}
+      className="film"
+      muted
+      loop
+      playsInline
+      preload="none"
+      src={src}
+      poster={poster}
+      aria-hidden="true"
+      onError={() => setFailed(true)}
+    />
   );
 }

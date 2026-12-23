@@ -23,11 +23,13 @@ export function PayoutStory() {
   return (
     <section id="breakdown">
       <div className="content story">
-        <p>Пример расчёта · {period}</p>
-        <h2 className="amount" aria-live="polite" aria-atomic="true">
-          <span key={step.balance}>{formatRub(step.balance)}</span>
-        </h2>
-        <p className="calculation">{caption}</p>
+        <div className="story-summary">
+          <p>Пример расчёта · {period}</p>
+          <h2 className="amount" aria-live="polite" aria-atomic="true">
+            <span key={step.balance}>{formatRub(step.balance)}</span>
+          </h2>
+          <p className="calculation">{caption}</p>
+        </div>
         <div
           className="steps"
           role="group"
@@ -52,11 +54,11 @@ export function PayoutStory() {
               onClick={() => setStep(row)}
             >
               <span>{row.label}</span>
-              <span>{formatRub(row.amount)}</span>
+              <span className="step-amount">{formatRub(row.amount)}</span>
             </button>
           ))}
         </div>
-        <p>
+        <p className="story-note">
           Wildberries удержал <strong>{formatRub(withheld)}</strong>. В pulse каждую сумму можно
           проверить по строкам отчёта.
         </p>

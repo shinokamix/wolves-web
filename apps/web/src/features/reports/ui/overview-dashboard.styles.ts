@@ -7,36 +7,6 @@ export const Dashboard = styled.div`
   min-width: 0;
   container: overview / inline-size;
 
-  &.demo {
-    background: var(--subtle);
-    border-radius: 22px;
-    padding: clamp(14px, 2.2vw, 36px);
-  }
-  .demo-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .demo-heading h2 {
-    font-size: 24px;
-    letter-spacing: -0.035em;
-  }
-  .demo-period {
-    text-align: right;
-  }
-  @container overview (max-width: 480px) {
-    &.demo .toolbar {
-      grid-template-columns: 1fr;
-      gap: 6px;
-    }
-    .demo-period {
-      text-align: left;
-    }
-    &.demo .panel {
-      padding: 14px;
-    }
-  }
-
   &[data-empty='true'] {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
@@ -227,11 +197,8 @@ export const Dashboard = styled.div`
   @container overview (max-width: 600px) {
     .toolbar {
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 6px 12px;
-    }
-    &:not(.demo) .toolbar {
       grid-template-columns: minmax(0, 1fr);
+      gap: 6px 12px;
     }
     .toolbar .actions {
       display: contents;

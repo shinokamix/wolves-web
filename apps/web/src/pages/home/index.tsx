@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUp, ArrowUpRight, Check, List, Plus, X } from '@phosphor-icons/react';
+import { ArrowRight, ArrowUpRight, Check, List, Plus, X } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { BrandMark, Button } from '@/shared/ui';
 import { Film } from './film';
@@ -112,7 +112,6 @@ function Header() {
 
   return (
     <header
-      className="glass"
       data-open={open}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
@@ -136,9 +135,8 @@ function Header() {
             {label}
           </a>
         ))}
-        <Link to="/demo">Демо</Link>
       </nav>
-      <Button nativeButton={false} render={<Link to="/login" />}>
+      <Button className="login" nativeButton={false} render={<Link to="/login" />}>
         Войти
       </Button>
     </header>
@@ -183,9 +181,6 @@ function Features() {
             </div>
           ))}
         </div>
-        <Link className="demo-link" to="/demo">
-          Демо без регистрации <ArrowUpRight size={18} />
-        </Link>
       </div>
       <div className="feature-media">
         <Film key={selected.scene} scene={selected.scene} />
@@ -272,18 +267,6 @@ export default function HomePage() {
           <Film scene="finish" />
         </section>
       </main>
-      <footer>
-        <div className="content">
-          <Brand />
-          <div className="footer-links">
-            <Link to="/demo">Демо</Link>
-            <Link to="/login">Войти</Link>
-            <a href="#top">
-              Наверх <ArrowUp size={16} />
-            </a>
-          </div>
-        </div>
-      </footer>
     </Landing>
   );
 }

@@ -1,11 +1,10 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import styled from '@emotion/styled';
 import { ArrowUp, SpinnerGap } from '@phosphor-icons/react';
-import { Button } from '@/shared/ui';
-import { chatGlass } from './chat-glass';
+import { Button, subtleGlassSurface } from '@/shared/ui';
 
 const Composer = styled.form`
-  ${chatGlass}
+  ${subtleGlassSurface}
   margin: 0 auto;
   width: var(--chat-width);
   flex: none;

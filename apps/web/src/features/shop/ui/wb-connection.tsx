@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
 import { workspaceHome } from '@/shared/config';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { CheckCircle, DotsThree, WarningCircle, X } from '@phosphor-icons/react';
-import { Badge, Button, TextField } from '@/shared/ui';
+import { useNavigate } from '@tanstack/react-router';
+import { CaretDown, X } from '@phosphor-icons/react';
+import { Button, TextField } from '@/shared/ui';
 import { useWbConnection, type ShopDto } from '../api/use-shop';
 import { Actions, Backdrop, Panel, Popup } from './wb-connection.styles';
 
@@ -54,80 +54,48 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
   return (
     <Panel>
       <header>
-        <h2>Wildberries API</h2>
+        <div>
+          <h2>Wildberries</h2>
+          {!expires ? (
+            <p>Подключите доступ к финансовым отчётам Wildberries.</p>
+          ) : rejected ? (
+            <p className="error">
+              {expired ? 'Срок действия токена истёк' : 'Подключение недоступно'}
+            </p>
+          ) : soon ? (
+            <p className="warning">
+              Токен действует до{' '}
+              {expires.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+            </p>
+          ) : (
+            <p className="connected">Подключено</p>
+          )}
+        </div>
         {expires ? (
-          <>
-            {rejected || soon ? (
-              <Badge className={rejected ? 'error' : 'warning'}>
-                <WarningCircle size={14} />
-                {rejected ? 'Требует внимания' : 'Скоро истекает'}
-              </Badge>
-            ) : (
-              <Badge className="ok">
-                <CheckCircle size={14} />
-                Подключено
-              </Badge>
-            )}
-            <Menu.Root>
-              <Menu.Trigger
-                className="more"
-                aria-label="Управление подключением WB"
-                disabled={pending}
-              >
-                <DotsThree weight="bold" size={22} />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Positioner align="end" sideOffset={4} style={{ zIndex: 90 }}>
-                  <Actions>
-                    <Menu.Item onClick={() => submit('check')}>Проверить подключение</Menu.Item>
-                    <Menu.Item onClick={() => changeModal('connect')}>Заменить токен</Menu.Item>
-                    <Menu.Item onClick={() => changeModal('disconnect')}>Отключить</Menu.Item>
-                  </Actions>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
-          </>
+          <Menu.Root>
+            <Button variant="secondary" render={<Menu.Trigger />} disabled={pending}>
+              Управление <CaretDown size={14} />
+            </Button>
+            <Menu.Portal>
+              <Menu.Positioner align="end" sideOffset={4} style={{ zIndex: 90 }}>
+                <Actions>
+                  <Menu.Item onClick={() => submit('check')}>Проверить подключение</Menu.Item>
+                  <Menu.Item onClick={() => changeModal('connect')}>Заменить токен</Menu.Item>
+                  <Menu.Item onClick={() => changeModal('disconnect')}>Отключить</Menu.Item>
+                </Actions>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
         ) : (
           <Button disabled={pending} onClick={() => changeModal('connect')}>
             Подключить
           </Button>
         )}
       </header>
-      {expires ? (
-        <>
-          {rejected ? (
-            <p>
-              {expired ? 'Срок действия токена истёк.' : 'Подключение недоступно.'} Подключите
-              магазин заново.
-            </p>
-          ) : (
-            <p>
-              Финансы · Только чтение · Действует до{' '}
-              {expires.toLocaleDateString('ru-RU', { dateStyle: 'long' })}
-            </p>
-          )}
-          {shop.wbTokenCheckedAt && (
-            <p>
-              Последняя успешная проверка —{' '}
-              {new Date(shop.wbTokenCheckedAt).toLocaleString('ru-RU', {
-                dateStyle: 'short',
-                timeStyle: 'short',
-              })}
-            </p>
-          )}
-          {(rejected || soon) && (
-            <Button className="renew" disabled={pending} onClick={() => changeModal('connect')}>
-              Обновить токен
-            </Button>
-          )}
-        </>
-      ) : (
-        <p>Подключите доступ к финансовым отчётам Wildberries.</p>
-      )}
-      {expires && !rejected && (
-        <p>
-          <Link to="/overview">Открыть обзор</Link>
-        </p>
+      {expires && (rejected || soon) && (
+        <Button className="renew" disabled={pending} onClick={() => changeModal('connect')}>
+          Обновить токен
+        </Button>
       )}
       {!modal && feedback}
       {!modal && pending && <p role="status">Проверяем подключение…</p>}

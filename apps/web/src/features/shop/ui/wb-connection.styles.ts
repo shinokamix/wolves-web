@@ -9,41 +9,27 @@ export const Panel = styled.section`
   header {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 12px;
     flex-wrap: wrap;
   }
   h2 {
-    margin: 0 auto 0 0;
+    margin: 0 0 6px;
   }
   p {
     margin: 0;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
-  .more {
-    display: grid;
-    place-items: center;
-    border: 0;
-    background: transparent;
-    border-radius: var(--radius);
-    cursor: pointer;
-    width: 36px;
-    height: 36px;
-    @media (hover: hover) {
-      &:hover {
-        background: var(--subtle);
-      }
-    }
-    &[data-popup-open] {
-      background: var(--subtle);
-    }
-  }
-  a {
-    color: var(--text);
-    text-underline-offset: 3px;
-  }
-  .ok {
-    color: var(--positive);
+  .connected::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--positive);
   }
   .error,
   [role='alert'] {

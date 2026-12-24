@@ -21,14 +21,15 @@ const totals = z.object({
   sales: money,
   payout: money,
   withheld: money,
-  rate: z.number().nullable(),
+  returns: money,
+  orders: z.int().nonnegative().nullable(),
   unclassifiedCount: z.number().int(),
 });
 const point = z.object({ start: z.string(), end: z.string(), totals });
 const summary = point.extend({ trend: z.array(point) });
 export const overviewSchema = z.object({
   current: summary,
-  previous: summary.nullable(),
+  topProducts: z.array(z.object({ article: z.string(), sales: money })).max(4),
   expenses: ExpenseBreakdownSchema,
   updatedAt: z.string(),
   hasData: z.boolean(),

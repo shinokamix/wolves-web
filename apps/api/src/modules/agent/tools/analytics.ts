@@ -30,7 +30,6 @@ const overviewResult = z.object({
   unit: z.literal('RUB'),
   hasData: z.boolean(),
   current: summary,
-  previous: summary.nullable(),
   expenses: z.record(ExpenseBreakdownSchema.keyof(), z.number()),
 });
 const metricsResult = z.object({
@@ -73,22 +72,18 @@ export function analyticsTools(analytics: Analytics) {
   return [
     tool(
       async ({ period }) => {
-        const { current, previous, expenses, hasData } = await analytics.overview(period ?? '30d');
-        function describe({ start, end, totals }: typeof current) {
-          const { sales, payout, withheld, unclassifiedCount } = totals;
-          return {
-            start,
-            end,
-            ...amounts({ sales, payout, expenses: withheld }),
-            unclassifiedCount,
-          };
-        }
+        const { current, expenses, hasData } = await analytics.overview(period ?? '30d');
+        const { sales, payout, withheld, unclassifiedCount } = current.totals;
         return JSON.stringify(
           overviewResult.parse({
             unit: 'RUB',
             hasData,
-            current: describe(current),
-            previous: previous && describe(previous),
+            current: {
+              start: current.start,
+              end: current.end,
+              ...amounts({ sales, payout, expenses: withheld }),
+              unclassifiedCount,
+            },
             expenses: amounts(expenses),
           }),
         );

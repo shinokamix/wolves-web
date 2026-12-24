@@ -39,7 +39,10 @@ export type WbClient = {
   getOrders?: (
     range: Period,
     article?: string,
-  ) => Promise<Record<string, { orders: number; returns: number }>>;
+  ) => Promise<{
+    byArticle: Record<string, { orders: number; returns: number }>;
+    byDate: Record<string, number>;
+  }>;
   getBalance?: () => Promise<Period & { unpaidKopecks: number }>;
 };
 

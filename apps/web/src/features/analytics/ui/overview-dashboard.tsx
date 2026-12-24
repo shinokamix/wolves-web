@@ -1,45 +1,44 @@
 import React, { useState } from 'react';
-import { CalendarBlank } from '@phosphor-icons/react';
-import { Button, SelectField } from '@/shared/ui';
-import { formatDateRange } from '@/shared/lib/format';
+import { TShirt } from '@phosphor-icons/react';
+import { Button } from '@/shared/ui';
+import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
 import { useOverview, type Period } from '../api/use-analytics';
-import { OverviewExpenses } from './overview-expenses';
 import { OverviewMetrics } from './overview-metrics';
-import { OverviewTrend } from './overview-trend';
+import { OverviewExpenses } from './overview-expenses';
 import { Dashboard } from './overview-dashboard.styles';
 
-const options = [
-  { value: '7d', label: '7 дней' },
-  { value: '30d', label: '30 дней' },
-  { value: '90d', label: '90 дней' },
-  { value: '180d', label: '180 дней' },
-] satisfies { value: Period; label: string }[];
+const periods = ['7d', '30d', '90d', '180d'] as const satisfies readonly Period[];
 
 export function OverviewDashboard({ shopId }: { shopId: string }) {
-  const [period, setPeriod] = useState<Period>('30d');
+  const [period, setPeriod] = useState<Period>('7d');
   const query = useOverview(shopId, period);
-  const { current, previous } = query.data ?? {};
+  const current = query.data?.current;
   return (
     <Dashboard>
-      <div className="toolbar">
-        <div className="caption">
-          {current && <span>{formatDateRange(current.start, current.end)}</span>}
-          {previous && <p>Сравнение с {formatDateRange(previous.start, previous.end)}</p>}
+      <header className="toolbar">
+        <div className="title">
+          <h1>Обзор</h1>
+          {current && (
+            <span className="caption">{formatDateRange(current.start, current.end)}</span>
+          )}
         </div>
-        <SelectField
-          className="period-select"
-          label="Период"
-          value={period}
-          onValueChange={(value) => {
-            const option = options.find((item) => item.value === value);
-            if (option) setPeriod(option.value);
-          }}
-          icon={<CalendarBlank size={15} />}
-          items={options}
-        />
-      </div>
+        <div className="periods" role="group" aria-label="Период обзора">
+          {periods.map((option) => (
+            <Button
+              key={option}
+              variant="ghost"
+              aria-pressed={period === option}
+              onClick={() => setPeriod(option)}
+            >
+              {parseInt(option, 10)} дней
+            </Button>
+          ))}
+        </div>
+      </header>
       {query.isPending ? (
-        <p role="status">Получаем показатели…</p>
+        <p className="caption" role="status">
+          Получаем показатели…
+        </p>
       ) : query.isError ? (
         <div className="error-box" role="alert">
           {query.error.message}
@@ -48,23 +47,39 @@ export function OverviewDashboard({ shopId }: { shopId: string }) {
           </Button>
         </div>
       ) : !query.data.hasData ? (
-        <p>За этот период нет операций.</p>
+        <p className="caption">За этот период нет операций.</p>
       ) : (
-        current && (
-          <>
-            <OverviewMetrics current={current.totals} previous={previous?.totals} />
-            <div className="charts">
-              <OverviewTrend periods={current.trend} previous={previous?.trend} />
-              <OverviewExpenses
-                key={period}
-                shopId={shopId}
-                period={period}
-                breakdown={query.data.expenses}
-                totals={current.totals}
-              />
-            </div>
-          </>
-        )
+        <>
+          <OverviewMetrics key={period} current={query.data.current} />
+          <div className="breakdown">
+            <section aria-labelledby="products-title">
+              <div className="section-head">
+                <h2 id="products-title">Топ товаров</h2>
+                <span className="caption">Продажи</span>
+              </div>
+              {query.data.topProducts.length ? (
+                <ol>
+                  {query.data.topProducts.map(({ article, sales }) => (
+                    <li key={article}>
+                      <TShirt size={28} weight="duotone" aria-hidden />
+                      <span title={article}>{article}</span>
+                      <span title={formatRubExact(sales)}>{formatRub(sales)}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="caption">Нет продаж с указанным артикулом.</p>
+              )}
+            </section>
+            <OverviewExpenses
+              key={period}
+              shopId={shopId}
+              period={period}
+              breakdown={query.data.expenses}
+              totals={query.data.current.totals}
+            />
+          </div>
+        </>
       )}
     </Dashboard>
   );

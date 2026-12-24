@@ -1,13 +1,12 @@
 import { Dialog } from '@base-ui/react/dialog';
 import styled from '@emotion/styled';
-import { Card } from '@/shared/ui';
 
-export const ExpensePanel = styled(Card)`
+export const ExpensePanel = styled.section`
   .expenses {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    margin-top: 20px;
+    margin-top: 8px;
   }
   .expense {
     display: block;
@@ -61,7 +60,8 @@ export const ExpensePanel = styled(Card)`
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--muted);
+    background: var(--text);
+    min-width: 2px;
   }
   .excluded {
     border-top: 1px solid var(--border);

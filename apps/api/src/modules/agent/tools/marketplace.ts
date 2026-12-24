@@ -40,9 +40,8 @@ export function marketplaceTools({ getProducts, getStocks, getOrders, getBalance
       tool(
         async (input) => {
           const range = dates(input);
-          return JSON.stringify(
-            orders.parse({ range, byArticle: await getOrders(range, input.article) }),
-          );
+          const { byArticle } = await getOrders(range, input.article);
+          return JSON.stringify(orders.parse({ range, byArticle }));
         },
         {
           name: 'get_orders',

@@ -111,13 +111,15 @@ function preceding({ from, to }: Period) {
 }
 
 type Operation = ReturnType<typeof operation>;
-function totals(rows: Operation[]) {
+function totals(rows: Operation[], orders: number | null) {
   let sales = 0,
     payout = 0,
+    returns = 0,
     unclassifiedCount = 0;
   for (const { amounts } of rows) {
     sales += amounts.sales;
     payout += amounts.payout;
+    returns += amounts.returns;
     if (amounts.unclassified) unclassifiedCount++;
   }
   const withheld = sales - payout;
@@ -125,22 +127,26 @@ function totals(rows: Operation[]) {
     sales,
     payout,
     withheld,
-    rate: sales > 0 ? (100 * withheld) / sales : null,
+    returns,
+    orders,
     unclassifiedCount,
   };
 }
-function summary(range: Period, rows: Operation[]) {
+function summary(range: Period, rows: Operation[], orders?: Record<string, number>) {
   const daily = new Map<string, Operation[]>();
   for (let date = range.from; date <= range.to; date = shift(date, 1)) daily.set(date, []);
   for (const row of rows) daily.get(row.date)?.push(row);
   return {
     start: range.from,
     end: range.to,
-    totals: totals(rows),
+    totals: totals(
+      rows,
+      orders ? Object.values(orders).reduce((sum, count) => sum + count, 0) : null,
+    ),
     trend: Array.from(daily, ([date, items]) => ({
       start: date,
       end: date,
-      totals: totals(items),
+      totals: totals(items, orders ? (orders[date] ?? 0) : null),
     })),
   };
 }
@@ -159,7 +165,7 @@ export function createAnalytics(wb: WbClient) {
   }
   async function overview(period: z.infer<typeof periodSchema>) {
     const range = dates({ period });
-    const { current, previous, before } = await periods(range, true);
+    const [current, orders] = await Promise.all([load(range), wb.getOrders?.(range)]);
     const expenses = {
       commission: 0,
       logistics: 0,
@@ -170,11 +176,22 @@ export function createAnalytics(wb: WbClient) {
       adjustments: 0,
       unclassified: 0,
     };
-    for (const { amounts } of current)
+    const salesByArticle = new Map<string, number>();
+    for (const { article, amounts } of current) {
+      if (article && amounts.sales)
+        salesByArticle.set(article, (salesByArticle.get(article) ?? 0) + amounts.sales);
       for (const key of ExpenseCategorySchema.options) expenses[key] += amounts[key];
+    }
+    const topProducts = Array.from(salesByArticle, ([article, sales]) => ({ article, sales }))
+      .filter((item) => item.sales > 0)
+      .toSorted(
+        (left, right) =>
+          right.sales - left.sales || left.article.localeCompare(right.article, 'ru'),
+      )
+      .slice(0, 4);
     return {
-      current: summary(range, current),
-      previous: previous ? summary(previous, before) : null,
+      current: summary(range, current, orders?.byDate),
+      topProducts,
       expenses,
       updatedAt: new Date().toISOString(),
       hasData: current.length > 0,

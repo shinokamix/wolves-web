@@ -43,6 +43,7 @@ function* orders(from: string, to: string) {
 }
 
 function orderCounts(from: string, to: string, article?: string) {
+  const byDate: Record<string, number> = {};
   const counts = new Map(
     products
       .filter((p) => !article || p.article === article)
@@ -51,10 +52,11 @@ function orderCounts(from: string, to: string, article?: string) {
   for (const order of orders(from, to)) {
     const count = counts.get(order.article);
     if (!count) continue;
+    byDate[order.date] = (byDate[order.date] ?? 0) + 1;
     count.orders++;
     if (order.returned) count.returns++;
   }
-  return Object.fromEntries(counts);
+  return { byArticle: Object.fromEntries(counts), byDate };
 }
 
 function financialRows(from: string, to: string) {

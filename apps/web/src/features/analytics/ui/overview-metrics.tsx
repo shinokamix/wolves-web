@@ -1,86 +1,60 @@
-import React from 'react';
-import { TrendDown, TrendUp } from '@phosphor-icons/react';
-import { formatRub, formatRubExact } from '@/shared/lib/format';
-import { Badge, Card, Hint } from '@/shared/ui';
-import { changePercent, formatPercent, type ReportTotals } from '../model/overview';
+import React, { useState } from 'react';
+import { X } from '@phosphor-icons/react';
+import { Button, Card } from '@/shared/ui';
+import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
+import type { Overview } from '../api/use-analytics';
+import { metrics, type Metric, type ReportTotals } from '../model/overview';
+import { OverviewTrend } from './overview-trend';
 
-function Metric({
-  label,
-  value,
-  previous,
-  description,
-  context,
-  danger = false,
-}: {
-  label: string;
-  value: number;
-  previous?: number;
-  description: string;
-  context?: string;
-  danger?: boolean;
-}) {
-  const change = previous === undefined ? null : changePercent(value, previous);
-  return (
-    <Card className="metric-card" aria-label={label}>
-      <div className="metric-header">
-        <div className="metric-label">
-          {label}
-          <Hint label={`О показателе «${label}»`}>{description}</Hint>
-        </div>
-        {change !== null ? (
-          <Badge>
-            {change < 0 && <TrendDown size={12} />}
-            {change > 0 && <TrendUp size={12} />}
-            {change > 0 ? '+' : ''}
-            {formatPercent(change)}
-          </Badge>
-        ) : null}
-      </div>
-      <strong className={`metric-value${danger ? ' negative' : ''}`} title={formatRubExact(value)}>
-        {formatRub(value)}
-      </strong>
-      {context ? <p className="metric-context">{context}</p> : null}
-    </Card>
-  );
+function amount(totals: ReportTotals, metric: Metric, exact = false) {
+  const value = totals[metric];
+  if (value === null) return '—';
+  if (metric === 'orders') return `${value.toLocaleString('ru-RU')} шт.`;
+  return exact ? formatRubExact(value) : formatRub(value);
 }
 
-export function OverviewMetrics({
-  current,
-  previous,
-}: {
-  current: ReportTotals;
-  previous?: ReportTotals;
-}) {
+const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
+
+export function OverviewMetrics({ current }: { current: Overview['current'] }) {
+  const [day, setDay] = useState<number | null>(null);
+  const { totals, trend } = current;
+  const active = day === null ? undefined : trend[day];
+  const keys: Metric[] = [
+    'sales',
+    'payout',
+    totals.orders === null ? 'returns' : 'orders',
+    'withheld',
+  ];
+
   return (
     <div className="metrics">
-      <Metric
-        label="Продажи"
-        context="За вычетом возвратов"
-        value={current.sales}
-        previous={previous?.sales}
-        description="Стоимость проданных товаров минус сумма возвратов по отчётам WB."
-      />
-      <Metric
-        label="К выплате"
-        context={
-          current.unclassifiedCount
-            ? 'Без нераспознанных сумм'
-            : current.rate === null
-              ? undefined
-              : `${formatPercent(100 - current.rate)} от продаж`
-        }
-        value={current.payout}
-        previous={previous?.payout}
-        description="Начисления WB за вычетом удержаний. Себестоимость и налоги не учтены."
-        danger={current.payout < 0}
-      />
-      <Metric
-        label="Удержания WB"
-        context={current.rate === null ? undefined : `${formatPercent(current.rate)} от продаж`}
-        value={current.withheld}
-        previous={previous?.withheld}
-        description="Разница продаж и начислений WB. Доплаты и компенсации уменьшают удержания."
-      />
+      <div className="tiles">
+        {keys.map((key) => (
+          <Card className="tile" key={key} aria-label={metrics[key]}>
+            <h2 className="label">{metrics[key]}</h2>
+            <strong title={amount(active?.totals ?? totals, key, true)}>
+              {amount(active?.totals ?? totals, key)}
+            </strong>
+            <OverviewTrend metric={key} trend={trend} day={day} onDay={setDay} />
+            <footer>
+              <span>{shortDate.format(new Date(current.start + 'T00:00:00'))}</span>
+              {active && <b>{shortDate.format(new Date(active.start + 'T00:00:00'))}</b>}
+              <span>{shortDate.format(new Date(current.end + 'T00:00:00'))}</span>
+            </footer>
+          </Card>
+        ))}
+      </div>
+      {active && (
+        <div className="readout caption">
+          {formatDateRange(active.start, active.end)} · показатели за день
+          <Button variant="ghost" aria-label="Сбросить выбор дня" onClick={() => setDay(null)}>
+            <X size={14} />
+          </Button>
+        </div>
+      )}
+      {totals.unclassifiedCount > 0 && (
+        <p className="caption">Нераспознанные начисления не включены в выплату.</p>
+      )}
     </div>
   );
 }

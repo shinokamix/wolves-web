@@ -422,7 +422,8 @@ export interface paths {
                                     sales: number;
                                     payout: number;
                                     withheld: number;
-                                    rate: number | null;
+                                    returns: number;
+                                    orders: number | null;
                                     unclassifiedCount: number;
                                 };
                                 trend: {
@@ -432,33 +433,16 @@ export interface paths {
                                         sales: number;
                                         payout: number;
                                         withheld: number;
-                                        rate: number | null;
+                                        returns: number;
+                                        orders: number | null;
                                         unclassifiedCount: number;
                                     };
                                 }[];
                             };
-                            previous: {
-                                start: string;
-                                end: string;
-                                totals: {
-                                    sales: number;
-                                    payout: number;
-                                    withheld: number;
-                                    rate: number | null;
-                                    unclassifiedCount: number;
-                                };
-                                trend: {
-                                    start: string;
-                                    end: string;
-                                    totals: {
-                                        sales: number;
-                                        payout: number;
-                                        withheld: number;
-                                        rate: number | null;
-                                        unclassifiedCount: number;
-                                    };
-                                }[];
-                            } | null;
+                            topProducts: {
+                                article: string;
+                                sales: number;
+                            }[];
                             expenses: {
                                 commission: number;
                                 logistics: number;

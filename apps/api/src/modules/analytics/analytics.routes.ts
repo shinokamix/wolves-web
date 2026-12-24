@@ -10,7 +10,7 @@ import {
   ExpenseCategorySchema,
 } from './analytics.schema.js';
 
-const query = z.object({ period: periodSchema.default('30d') });
+const query = z.object({ period: periodSchema.default('7d') });
 const failure = {
   description: 'Request failed',
   content: { 'application/json': { schema: ErrorSchema } },

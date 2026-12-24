@@ -31,6 +31,8 @@ const Dashboard = styled.div`
 
 export default function OverviewPage() {
   const shopQuery = useShopQuery();
+  if (shopQuery.isSuccess && isWbConnected(shopQuery.data))
+    return <OverviewDashboard shopId={shopQuery.data.id} />;
 
   return (
     <Dashboard>
@@ -49,8 +51,6 @@ export default function OverviewPage() {
             Повторить
           </Button>
         </div>
-      ) : isWbConnected(shopQuery.data) ? (
-        <OverviewDashboard shopId={shopQuery.data.id} />
       ) : (
         <WbConnection shop={shopQuery.data} />
       )}

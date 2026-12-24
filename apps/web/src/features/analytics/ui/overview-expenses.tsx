@@ -136,17 +136,18 @@ export function OverviewExpenses({
     );
   const expenses: typeof entries = entries.filter((entry) => entry.category !== 'unclassified');
   expenses.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
-  const largest = Math.max(1, ...expenses.map((entry) => Math.abs(entry.amount)));
+  const total = expenses.reduce((sum, entry) => sum + Math.abs(entry.amount), 0);
   const excluded = entries.find((entry) => entry.category === 'unclassified');
   if (excluded) expenses.push(excluded);
   return (
     <ExpensePanel className="panel" aria-labelledby="expenses-title">
       <div className="section-head">
-        <h2 id="expenses-title">Структура удержаний</h2>
+        <h2 id="expenses-title">Расходы WB</h2>
         <Hint label="Как рассчитаны удержания">
           Удержания за вычетом доплат. Комиссия и эквайринг — разница продаж и суммы к перечислению
           за товар. Отрицательные суммы увеличивают выплату.
         </Hint>
+        <span className="caption">{formatRub(totals.withheld)}</span>
       </div>
       <div className="expenses">
         {expenses.map((entry) => {
@@ -170,7 +171,7 @@ export function OverviewExpenses({
                 <span className="track">
                   <span
                     className="fill"
-                    style={{ width: `${(Math.abs(entry.amount) / largest) * 100}%` }}
+                    style={{ width: `${(Math.abs(entry.amount) / total) * 100}%` }}
                   />
                 </span>
               )}

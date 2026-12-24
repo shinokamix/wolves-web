@@ -16,7 +16,7 @@ import RegisterPage from '@/pages/register';
 import SettingsPage from '@/pages/settings';
 import WorkspaceLayout from '@/pages/workspace';
 import { authClient } from '@/shared/api/auth-client';
-import { agentEnabled, appBase } from '@/shared/config';
+import { appBase, isFeatureEnabled } from '@/shared/config';
 import { RouteError } from './route-error';
 
 const rootRoute = createRootRoute({
@@ -74,7 +74,7 @@ const agentRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/agent',
   beforeLoad: () => {
-    if (!agentEnabled()) throw redirect({ to: '/overview' });
+    if (!isFeatureEnabled('ai-agent')) throw redirect({ to: '/overview' });
   },
   component: AgentPage,
 });

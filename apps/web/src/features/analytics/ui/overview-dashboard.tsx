@@ -15,7 +15,7 @@ const options = [
   { value: '180d', label: '180 дней' },
 ] satisfies { value: Period; label: string }[];
 
-export function OverviewDashboard({ shopId, demo }: { shopId: string; demo: boolean }) {
+export function OverviewDashboard({ shopId }: { shopId: string }) {
   const [period, setPeriod] = useState<Period>('30d');
   const query = useOverview(shopId, period);
   const { current, previous } = query.data ?? {};
@@ -23,7 +23,6 @@ export function OverviewDashboard({ shopId, demo }: { shopId: string; demo: bool
     <Dashboard>
       <div className="toolbar">
         <div className="caption">
-          {demo && <p>Демомагазин</p>}
           {current && <span>{formatDateRange(current.start, current.end)}</span>}
           {previous && <p>Сравнение с {formatDateRange(previous.start, previous.end)}</p>}
         </div>

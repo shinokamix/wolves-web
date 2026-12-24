@@ -284,7 +284,6 @@ function Examples() {
     <>
       <div className="heading">
         <h2>Аналитика</h2>
-        <small>Демонстрационные данные</small>
       </div>
       <Card className="report">
         <div className="line">

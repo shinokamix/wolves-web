@@ -31,7 +31,7 @@ module.exports = {
     ],
   },
   navigations: { 'wolves-web.main': '/wolves-web' },
-  features: { 'wolves-web': { 'ai-agent': { value: true } } },
+  features: { 'wolves-web': require('./src/shared/config/features.json') },
   config: {
     'wolves-web.agent': process.env.AGENT_URL || 'http://localhost:8787',
   },

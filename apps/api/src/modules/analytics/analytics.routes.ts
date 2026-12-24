@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { AppDb } from '../../core/db.js';
 import { createRouter, ErrorSchema, getAuthUser } from '../../core/http.js';
-import { findUserShop, requireWbToken } from '../shops/index.js';
+import { findUserShop, requireWbClient } from '../shops/index.js';
 import { createAnalytics } from './analytics.service.js';
 import {
   periodSchema,
@@ -46,16 +46,16 @@ const expenses = createRoute({
 });
 export function createAnalyticsRoutes(getDb: () => AppDb) {
   const router = createRouter();
-  async function analytics(userId: string, signal: AbortSignal) {
-    return createAnalytics(requireWbToken(await findUserShop(getDb(), userId)), signal);
+  async function analytics(userId: string, request: Request) {
+    return createAnalytics(requireWbClient(await findUserShop(getDb(), userId), request));
   }
   router.openapi(overview, async (c) => {
-    const service = await analytics(getAuthUser(c).id, c.req.raw.signal);
+    const service = await analytics(getAuthUser(c).id, c.req.raw);
     return c.json(await service.overview(c.req.valid('query').period), 200);
   });
   router.openapi(expenses, async (c) => {
     const { period, category, offset } = c.req.valid('query');
-    const service = await analytics(getAuthUser(c).id, c.req.raw.signal);
+    const service = await analytics(getAuthUser(c).id, c.req.raw);
     return c.json(await service.details(period, category, offset), 200);
   });
   return router;

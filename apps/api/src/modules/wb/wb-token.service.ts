@@ -1,4 +1,3 @@
-import { wbMock } from '../../core/wb.js';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { z } from '@hono/zod-openapi';
 import { HttpError } from '../../core/http.js';
@@ -25,7 +24,8 @@ function tokenKey() {
   return Buffer.from(hex, 'hex');
 }
 
-export function encryptToken(token: string, shopId: string) {
+export function encryptToken(token: string, shopId: string, mock: boolean) {
+  if (mock) return 'demo:' + crypto.randomUUID();
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', tokenKey(), iv);
   cipher.setAAD(Buffer.from(shopId));
@@ -33,7 +33,16 @@ export function encryptToken(token: string, shopId: string) {
   return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
 }
 
+export function acceptsToken(encrypted: string, mock: boolean) {
+  return encrypted.startsWith('demo:') === mock;
+}
+
+export function savedSeller(encrypted: string, shopId: string) {
+  return encrypted.startsWith('demo:') ? 'demo' : tokenClaims(decryptToken(encrypted, shopId)).sid;
+}
+
 export function decryptToken(encrypted: string, shopId: string) {
+  if (encrypted.startsWith('demo:')) return 'demo';
   const data = Buffer.from(encrypted, 'base64');
   const key = tokenKey();
   try {
@@ -46,7 +55,7 @@ export function decryptToken(encrypted: string, shopId: string) {
   }
 }
 
-export function tokenClaims(token: string) {
+function tokenClaims(token: string) {
   const payload = /^[\w-]+\.([\w-]+)\.[\w-]+$/.exec(token)?.[1];
   let decoded: unknown;
   try {
@@ -59,8 +68,8 @@ export function tokenClaims(token: string) {
   return parsed.data;
 }
 
-export async function verifyToken(token: string) {
-  if (wbMock) return { sellerId: 'demo', expiresAt: new Date(Date.now() + 180 * 86400000) };
+export async function verifyToken(token: string, mock: boolean) {
+  if (mock) return { sellerId: 'demo', expiresAt: new Date(Date.now() + 180 * 86400000) };
   const { acc, t, s, exp, sid } = tokenClaims(token);
   if (acc !== 1 || t) throw new HttpError(400, 'Создайте базовый токен WB для ручной интеграции.');
   if (!(s & READ_ONLY) || !(s & FINANCE)) {

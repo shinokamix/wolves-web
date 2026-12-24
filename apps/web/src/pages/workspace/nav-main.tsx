@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChartBar, GearSix, Sparkle } from '@phosphor-icons/react';
-import { agentEnabled } from '@/shared/config';
+import { isFeatureEnabled } from '@/shared/config';
 import { Link } from '@tanstack/react-router';
 import { SidebarMenu, SidebarMenuItem, useSidebar } from './sidebar';
 
@@ -37,7 +37,7 @@ export function NavMain() {
   return (
     <SidebarMenu>
       <NavItem title="Обзор" to="/overview" icon={ChartBar} />
-      {agentEnabled() && <NavItem title="Аналитик" to="/agent" icon={Sparkle} />}
+      {isFeatureEnabled('ai-agent') && <NavItem title="Аналитик" to="/agent" icon={Sparkle} />}
     </SidebarMenu>
   );
 }

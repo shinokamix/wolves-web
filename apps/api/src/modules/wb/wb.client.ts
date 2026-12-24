@@ -1,7 +1,6 @@
-import { wbMock } from '../../core/wb.js';
 import { z } from 'zod';
 import { HttpError } from '../../core/http.js';
-import { financialRows } from '../../core/mocks/data.js';
+import { createMockClient } from './mocks/data.js';
 
 const id = z.union([
   z.string().regex(/^[1-9]\d{0,18}$/),
@@ -31,13 +30,30 @@ const rowSchema = z.object({
 export type FinanceRow = z.infer<typeof rowSchema>;
 export type Period = { from: string; to: string };
 
-export async function getFinancialOperations(
+export type WbClient = {
+  getFinancialOperations: (range: Period) => Promise<FinanceRow[]>;
+  getProducts?: (article?: string) => Promise<{ article: string; price: number }[]>;
+  getStocks?: (
+    article?: string,
+  ) => Promise<{ article: string; warehouses: Record<string, number> }[]>;
+  getOrders?: (
+    range: Period,
+    article?: string,
+  ) => Promise<Record<string, { orders: number; returns: number }>>;
+  getBalance?: () => Promise<Period & { unpaidKopecks: number }>;
+};
+
+export function createWbClient(token: string, signal: AbortSignal, mock: boolean): WbClient {
+  if (mock) return createMockClient(signal);
+  return { getFinancialOperations: (range) => getFinancialOperations(token, range, signal) };
+}
+
+async function getFinancialOperations(
   token: string,
   period: Period,
   signal: AbortSignal,
 ): Promise<FinanceRow[]> {
   signal.throwIfAborted();
-  if (wbMock) return financialRows(period.from, period.to);
   const rows: FinanceRow[] = [];
   let cursor = '0';
   for (;;) {

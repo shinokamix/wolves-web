@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { HttpError } from '../../core/http.js';
-import { getFinancialOperations, type Period } from '../wb/index.js';
+import type { WbClient, Period } from '../wb/index.js';
 import { operation } from './analytics.calculation.js';
 import {
   ExpenseCategorySchema,
@@ -14,7 +14,13 @@ import {
 type Query = z.infer<typeof metricsQuery>;
 type Selection = Pick<Query, 'period' | 'from' | 'to'>;
 type Amounts = Partial<Record<Metric, number>>;
-type Row = { label: string; current: Amounts; previous?: Amounts; delta?: Amounts };
+type Row = {
+  label: string;
+  current: Amounts;
+  previous?: Amounts;
+  delta?: Amounts;
+  changePercent?: Amounts;
+};
 function selectRows(rows: Row[], keys: Metric[], q: Query) {
   const filters = (q.filters ?? []).map((f) => ({ ...f, kopecks: Math.round(f.value * 100) }));
   const orderField = q.orderField === 'absoluteDelta' ? 'delta' : (q.orderField ?? 'current');
@@ -66,6 +72,15 @@ function selectRows(rows: Row[], keys: Metric[], q: Query) {
       delete row.current[key];
       delete row.previous?.[key];
       delete row.delta?.[key];
+    }
+    if (row.previous && row.delta) {
+      row.changePercent = {};
+      for (const key of requested) {
+        const base = row.previous[key];
+        const delta = row.delta[key];
+        if (base !== undefined && base > 0 && delta !== undefined)
+          row.changePercent[key] = Number(((delta * 100) / base).toFixed(2));
+      }
     }
   }
   return { rows: visible, totalRows: matched.length, offset };
@@ -130,16 +145,21 @@ function summary(range: Period, rows: Operation[]) {
   };
 }
 
-export function createAnalytics(token: string, signal: AbortSignal) {
+export function createAnalytics(wb: WbClient) {
   async function load(range: Period) {
-    const rows = await getFinancialOperations(token, range, signal);
+    const rows = await wb.getFinancialOperations(range);
     return rows.map(operation).filter((row) => row.date >= range.from && row.date <= range.to);
+  }
+  async function periods(range: Period, compare: boolean) {
+    const previous = compare ? preceding(range) : null;
+    const rows = await load({ from: previous?.from ?? range.from, to: range.to });
+    const current = rows.filter((row) => row.date >= range.from);
+    const before = rows.filter((row) => row.date < range.from);
+    return { current, before, previous: current.length && before.length ? previous : null };
   }
   async function overview(period: z.infer<typeof periodSchema>) {
     const range = dates({ period });
-    const previous = period === '180d' ? null : preceding(range);
-    const rows = await load({ from: previous?.from ?? range.from, to: range.to });
-    const current = rows.filter((row) => row.date >= range.from);
+    const { current, previous, before } = await periods(range, true);
     const expenses = {
       commission: 0,
       logistics: 0,
@@ -152,10 +172,9 @@ export function createAnalytics(token: string, signal: AbortSignal) {
     };
     for (const { amounts } of current)
       for (const key of ExpenseCategorySchema.options) expenses[key] += amounts[key];
-    const before = rows.filter((row) => row.date < range.from);
     return {
       current: summary(range, current),
-      previous: previous && before.length ? summary(previous, before) : null,
+      previous: previous ? summary(previous, before) : null,
       expenses,
       updatedAt: new Date().toISOString(),
       hasData: current.length > 0,
@@ -187,8 +206,9 @@ export function createAnalytics(token: string, signal: AbortSignal) {
       q.filters?.some((f) => f.field !== 'current');
     if (compare && q.groupBy === 'period')
       throw new HttpError(400, 'Для сравнения выберите магазин, артикул или операцию.');
-    const previous = compare ? preceding(current) : undefined;
-    const rows = await load({ from: previous?.from ?? current.from, to: current.to });
+    const selection = await periods(current, Boolean(compare));
+    const { previous } = selection;
+    const rows = previous ? selection.before.concat(selection.current) : selection.current;
     const keys = [
       ...new Set([
         ...q.metrics,
@@ -198,6 +218,7 @@ export function createAnalytics(token: string, signal: AbortSignal) {
     ];
     const groups = new Map<string, Row>();
     const warnings: string[] = [];
+    if (compare && !previous) warnings.push('Недостаточно данных для сравнения периодов.');
     if (rows.some((row) => row.amounts.unclassified))
       warnings.push('Нераспознанные начисления не включены в выплату.');
     if ((q.groupBy === 'article' || q.articles?.length) && rows.some((row) => !row.article))

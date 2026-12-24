@@ -50,7 +50,7 @@ export default function OverviewPage() {
           </Button>
         </div>
       ) : isWbConnected(shopQuery.data) ? (
-        <OverviewDashboard shopId={shopQuery.data.id} demo={shopQuery.data.wbMock} />
+        <OverviewDashboard shopId={shopQuery.data.id} />
       ) : (
         <WbConnection shop={shopQuery.data} />
       )}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
-import { agentEnabled } from '@/shared/config';
+import { workspaceHome } from '@/shared/config';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { CheckCircle, DotsThree, WarningCircle, X } from '@phosphor-icons/react';
 import { Badge, Button, TextField } from '@/shared/ui';
@@ -37,11 +37,11 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
     connection.mutate(action === 'connect' ? { action, token: token.trim() } : { action }, {
       onSuccess: () => {
         changeModal(null);
-        if (action === 'connect') void navigate({ to: agentEnabled() ? '/agent' : '/overview' });
+        if (action === 'connect') void navigate({ to: workspaceHome() });
         if (action === 'check')
           setNotice({
             role: 'status',
-            text: shop.wbMock ? 'Демо-магазин подключён.' : 'WB подтвердил доступ к финансам.',
+            text: 'Подключение проверено.',
           });
         if (action === 'disconnect')
           setNotice({ role: 'status', text: 'Токен удалён из магазина.' });
@@ -54,7 +54,7 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
   return (
     <Panel>
       <header>
-        <h2>Wildberries {shop.wbMock ? '· Демо' : 'API'}</h2>
+        <h2>Wildberries API</h2>
         {expires ? (
           <>
             {rejected || soon ? (
@@ -97,11 +97,9 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
         <>
           {rejected ? (
             <p>
-              {expired ? 'Срок действия токена истёк.' : 'WB отклонил токен.'} Подключите магазин
-              заново.
+              {expired ? 'Срок действия токена истёк.' : 'Подключение недоступно.'} Подключите
+              магазин заново.
             </p>
-          ) : shop.wbMock ? (
-            <p>Обзор и агент используют демонстрационные данные.</p>
           ) : (
             <p>
               Финансы · Только чтение · Действует до{' '}
@@ -124,11 +122,7 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
           )}
         </>
       ) : (
-        <p>
-          {shop.wbMock
-            ? 'Введите любое слово, например demo. Настоящий токен не нужен.'
-            : 'Подключите доступ к финансовым отчётам Wildberries.'}
-        </p>
+        <p>Подключите доступ к финансовым отчётам Wildberries.</p>
       )}
       {expires && !rejected && (
         <p>
@@ -136,7 +130,7 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
         </p>
       )}
       {!modal && feedback}
-      {!modal && pending && <p role="status">Проверяем доступ в WB…</p>}
+      {!modal && pending && <p role="status">Проверяем подключение…</p>}
 
       <Dialog.Root
         open={modal !== null}
@@ -159,13 +153,7 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
             </Dialog.Title>
             <Dialog.Description>
               {removing ? (
-                shop.wbMock ? (
-                  'Доступ к демоданным отключится.'
-                ) : (
-                  'Удалим токен из магазина. Отозвать сам токен можно в кабинете WB.'
-                )
-              ) : shop.wbMock ? (
-                'Введите любое слово. Демомагазин работает без обращения в Wildberries.'
+                'Удалим токен из магазина. Отозвать сам токен можно в кабинете WB.'
               ) : (
                 <>
                   В разделе{' '}
@@ -194,12 +182,8 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
                   type="password"
                   autoComplete="off"
                   maxLength={8192}
-                  placeholder={shop.wbMock ? 'demo' : 'Вставьте токен WB'}
-                  hint={
-                    shop.wbMock
-                      ? 'Введённое значение не сохраняется.'
-                      : 'Токен хранится в зашифрованном виде.'
-                  }
+                  placeholder="Вставьте токен WB"
+                  hint="Для другого магазина используйте отдельный аккаунт Pulse."
                   value={token}
                   disabled={pending}
                   onChange={(event) => {

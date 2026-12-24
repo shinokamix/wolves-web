@@ -1,12 +1,13 @@
 import { getConfigValue, getFeatureValue, getNavigationValue } from '@brojs/cli';
+import type features from './features.json';
 
-export function agentEnabled() {
-  const flag = getFeatureValue<boolean | string>('wolves-web', 'ai-agent')?.value;
+export function isFeatureEnabled(name: keyof typeof features) {
+  const flag = getFeatureValue<boolean | string>('wolves-web', name)?.value;
   return flag === true || flag === 'true';
 }
 
 export function workspaceHome() {
-  return agentEnabled() ? '/agent' : '/overview';
+  return isFeatureEnabled('ai-agent') ? '/agent' : '/overview';
 }
 
 export function appBase() {

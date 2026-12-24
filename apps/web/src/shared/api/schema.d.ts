@@ -66,7 +66,6 @@ export interface paths {
                         "application/json": {
                             shop: {
                                 id: string;
-                                wbMock: boolean;
                                 wbTokenCheckedAt: string | null;
                                 wbTokenRejected: boolean;
                                 wbTokenExpiresAt: string | null;
@@ -106,7 +105,6 @@ export interface paths {
                         "application/json": {
                             shop: {
                                 id: string;
-                                wbMock: boolean;
                                 wbTokenCheckedAt: string | null;
                                 wbTokenRejected: boolean;
                                 wbTokenExpiresAt: string | null;

@@ -1,13 +1,15 @@
+import type { WbClient } from '../wb.client.js';
+
 const day = 86400000;
 const prices = { HOODIE: 3290, JEANS: 4190, DRESS: 2890, TEE: 1290, PARKA: 7990, SHIRT: 2390 };
 const colors = ['BLACK', 'BLUE', 'GREY', 'GREEN', 'WHITE'];
-export const products = Object.entries(prices).flatMap(([name, price]) =>
+const products = Object.entries(prices).flatMap(([name, price]) =>
   colors.map((color) => ({ article: name + '-' + color, price })),
 );
 
-export const stocks = products.map(({ article }, i) => ({
+const stocks = products.map(({ article }, i) => ({
   article,
-  ...Object.fromEntries(
+  warehouses: Object.fromEntries(
     ['Коледино', 'Казань', 'Краснодар'].map((warehouse, j) => [
       warehouse,
       i === 0 ? 0 : 1 + ((i * 11 + j * 5) % 32),
@@ -40,7 +42,7 @@ function* orders(from: string, to: string) {
   }
 }
 
-export function orderCounts(from: string, to: string, article?: string) {
+function orderCounts(from: string, to: string, article?: string) {
   const counts = new Map(
     products
       .filter((p) => !article || p.article === article)
@@ -55,7 +57,7 @@ export function orderCounts(from: string, to: string, article?: string) {
   return Object.fromEntries(counts);
 }
 
-export function financialRows(from: string, to: string) {
+function financialRows(from: string, to: string) {
   const rows = [];
   for (const order of orders(from, to)) {
     const { article, price, date, id } = order;
@@ -92,4 +94,36 @@ export function financialRows(from: string, to: string) {
       rows.push({ ...sale, rrdId: String(id * 5 + 4), sellerOperName: 'Возврат' });
   }
   return rows;
+}
+
+export function createMockClient(signal: AbortSignal): WbClient {
+  return {
+    async getFinancialOperations({ from, to }) {
+      signal.throwIfAborted();
+      return financialRows(from, to);
+    },
+    async getProducts(article) {
+      return products.filter((item) => !article || item.article === article);
+    },
+    async getStocks(article) {
+      return stocks.filter((item) => !article || item.article === article);
+    },
+    async getOrders({ from, to }, article) {
+      return orderCounts(from, to, article);
+    },
+    async getBalance() {
+      const end = Math.floor((Date.now() + 3 * 3600000) / day) * day;
+      const from = new Date(end - 7 * day).toISOString().slice(0, 10);
+      const to = new Date(end - day).toISOString().slice(0, 10);
+      const unpaidKopecks = financialRows(from, to).reduce((sum, row) => {
+        const sign = row.sellerOperName === 'Возврат' ? -1 : 1;
+        return (
+          sum +
+          sign * Math.round(Number(row.forPay) * 100) -
+          100 * (row.deliveryService + row.paidStorage + row.penalty)
+        );
+      }, 0);
+      return { from, to, unpaidKopecks };
+    },
+  };
 }

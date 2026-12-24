@@ -81,7 +81,7 @@ export function createApp(deps: AppDeps = {}) {
       origin: origins,
       credentials: true,
       allowMethods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
-      allowHeaders: ['Content-Type'],
+      allowHeaders: ['Content-Type', 'X-WB-Mock'],
     }),
   );
 

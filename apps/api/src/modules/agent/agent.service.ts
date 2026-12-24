@@ -1,21 +1,22 @@
-import { today } from '../analytics/index.js';
+import { createAnalytics, today } from '../analytics/index.js';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import { AIMessage, HumanMessage, isToolMessage } from '@langchain/core/messages';
 import { createAgent, createMiddleware, tool } from 'langchain';
 import { z } from 'zod';
 import { createModel, AnalystError } from './agent.model.js';
 import { systemPrompt } from './agent.prompt.js';
-import { analyticsTools, type Analytics } from './agent.tools.js';
+import { analyticsTools } from './tools/analytics.js';
+import { marketplaceTools } from './tools/marketplace.js';
+import { memoryTools } from './tools/memory.js';
+import type { WbClient } from '../wb/index.js';
 
 type AnalystRequest = {
-  analytics: Analytics;
+  wb: WbClient;
   question: string;
   history: (term?: string) => Promise<Array<{ question: string; answer: string }>>;
   memory: string;
   signal: AbortSignal;
 };
-
-const MEMORY_LIMIT = 4000;
 
 const toolPolicy = createMiddleware({
   name: 'ToolPolicy',
@@ -34,35 +35,11 @@ const toolPolicy = createMiddleware({
 export function createAnalyst() {
   const model = createModel();
   if (!model) return null;
-  return async ({ question, history, memory, analytics, signal }: AnalystRequest) => {
+  return async ({ question, history, memory, wb, signal }: AnalystRequest) => {
     const start = Date.now();
-    let facts = memory
-      .split('\n')
-      .map((fact) => fact.trim())
-      .filter(Boolean);
-    let updatedMemory = memory;
+    const facts = memory.split('\n').filter(Boolean);
+    const profile = memoryTools(memory);
     let preamble: string | undefined;
-
-    function findFact(query: string): { index: number } | { error: string } {
-      const q = query.trim().toLowerCase();
-      const exact = facts.findIndex((fact) => fact.toLowerCase() === q);
-      if (exact !== -1) return { index: exact };
-      const matches = facts.flatMap((fact, index) =>
-        fact.toLowerCase().includes(q) ? [index] : [],
-      );
-      if (!matches.length) return { error: 'Факт не найден.' };
-      const [index] = matches;
-      if (matches.length > 1 || index === undefined)
-        return { error: 'Найдено несколько фактов, уточни запрос.' };
-      return { index };
-    }
-    function applyFacts(next: string[]) {
-      const value = next.join('\n');
-      if (value.length > MEMORY_LIMIT) return JSON.stringify({ error: 'Память заполнена.' });
-      facts = next;
-      updatedMemory = value;
-      return JSON.stringify({ saved: true, memory: facts });
-    }
     const announce = tool(
       ({ message }) => {
         preamble = message;
@@ -75,60 +52,25 @@ export function createAnalyst() {
         schema: z.object({ message: z.string().trim().min(1).max(240) }),
       },
     );
-    const searchHistory = tool(async ({ term }) => JSON.stringify(await history(term)), {
-      name: 'search_history',
-      description: 'Поиск по прошлым обсуждениям магазина, начиная с новых.',
-      schema: z.object({ term: z.string().trim().min(2).max(100) }),
-    });
-    const addMemory = tool(
-      ({ fact }) => {
-        const text = fact.replace(/[\r\n]+/g, ' ');
-        if (facts.some((item) => item.toLowerCase() === text.toLowerCase()))
-          return JSON.stringify({ saved: true, memory: facts });
-        return applyFacts([...facts, text]);
-      },
+    const searchHistory = tool(
+      async ({ term }) =>
+        JSON.stringify(
+          z
+            .array(z.object({ question: z.string(), answer: z.string() }))
+            .max(4)
+            .parse(await history(term)),
+        ),
       {
-        name: 'add_fact',
-        description: 'Добавь новый факт о магазине в долговременную память.',
-        schema: z.object({ fact: z.string().trim().min(1).max(500) }),
-      },
-    );
-    const updateMemory = tool(
-      ({ old, next }) => {
-        const found = findFact(old);
-        if ('error' in found) return JSON.stringify(found);
-        const updated = [...facts];
-        updated[found.index] = next.replace(/[\r\n]+/g, ' ');
-        return applyFacts(updated);
-      },
-      {
-        name: 'update_fact',
-        description:
-          'Замени существующий факт памяти. old — текущий факт или его уникальная часть, next — новый текст.',
-        schema: z.object({
-          old: z.string().trim().min(1).max(500),
-          next: z.string().trim().min(1).max(500),
-        }),
-      },
-    );
-    const deleteMemory = tool(
-      ({ fact }) => {
-        const found = findFact(fact);
-        if ('error' in found) return JSON.stringify(found);
-        return applyFacts(facts.filter((_, index) => index !== found.index));
-      },
-      {
-        name: 'delete_fact',
-        description: 'Удали факт из памяти магазина. fact — факт или его уникальная часть.',
-        schema: z.object({ fact: z.string().trim().min(1).max(500) }),
+        name: 'search_history',
+        description: 'Поиск по прошлым обсуждениям магазина, начиная с новых.',
+        schema: z.object({ term: z.string().trim().min(2).max(100) }),
       },
     );
     const tools: StructuredToolInterface[] = [
-      ...analyticsTools(analytics),
+      ...analyticsTools(createAnalytics(wb)),
+      ...marketplaceTools(wb),
       searchHistory,
-      addMemory,
-      updateMemory,
-      deleteMemory,
+      ...profile.tools,
       announce,
     ];
     const agent = createAgent({
@@ -157,7 +99,7 @@ export function createAnalyst() {
     if (!answer) throw new AnalystError('format');
     return {
       answer,
-      memory: updatedMemory,
+      memory: profile.content(),
       preamble,
       durationMs: Date.now() - start,
     };

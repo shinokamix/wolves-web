@@ -1,4 +1,3 @@
-import { wbMock } from '../../core/wb.js';
 import crypto from 'node:crypto';
 import { createRoute } from '@hono/zod-openapi';
 import { and, eq, isNull } from 'drizzle-orm';
@@ -11,22 +10,28 @@ import {
   type ShopDto,
 } from './shops.schema.js';
 import { shops, type ShopRow } from './shops.tables.js';
-import { decryptToken, encryptToken, tokenClaims, verifyToken } from './wb-token.service.js';
+import {
+  acceptsToken,
+  decryptToken,
+  encryptToken,
+  isWbMock,
+  savedSeller,
+  verifyToken,
+  createWbClient,
+} from '../wb/index.js';
 
 function connectedSeller(shop: ShopRow) {
   if (shop.wbSellerId || !shop.wbTokenEncrypted) return shop.wbSellerId;
-  if (shop.wbTokenEncrypted.startsWith('demo:')) return 'demo';
-  return tokenClaims(decryptToken(shop.wbTokenEncrypted, shop.id)).sid;
+  return savedSeller(shop.wbTokenEncrypted, shop.id);
 }
 
-function toShopDto(row: ShopRow): ShopDto {
+function toShopDto(row: ShopRow, mock: boolean): ShopDto {
   return {
     id: row.id,
-    wbMock,
     wbTokenCheckedAt: row.wbTokenCheckedAt?.toISOString() ?? null,
     wbTokenRejected:
       row.wbTokenRejected ||
-      Boolean(row.wbTokenEncrypted && row.wbTokenEncrypted.startsWith('demo:') !== wbMock),
+      Boolean(row.wbTokenEncrypted && !acceptsToken(row.wbTokenEncrypted, mock)),
     wbTokenExpiresAt: row.wbTokenExpiresAt?.toISOString() ?? null,
   };
 }
@@ -122,16 +127,17 @@ function unchangedToken(shop: ShopRow) {
   );
 }
 
-export function requireWbToken(shop: ShopRow | null) {
+export function requireWbClient(shop: ShopRow | null, request: Request) {
+  const mock = isWbMock(request);
   if (
     !shop?.wbTokenEncrypted ||
     !shop.wbTokenExpiresAt ||
     shop.wbTokenRejected ||
     shop.wbTokenExpiresAt.getTime() <= Date.now() ||
-    shop.wbTokenEncrypted.startsWith('demo:') !== wbMock
+    !acceptsToken(shop.wbTokenEncrypted, mock)
   )
     throw new HttpError(400, 'Подключите Wildberries в настройках.');
-  return wbMock ? 'demo' : decryptToken(shop.wbTokenEncrypted, shop.id);
+  return createWbClient(decryptToken(shop.wbTokenEncrypted, shop.id), request.signal, mock);
 }
 
 export function createShopRoutes(getDb: () => AppDb) {
@@ -139,25 +145,26 @@ export function createShopRoutes(getDb: () => AppDb) {
 
   router.openapi(getShopRoute, async (context) => {
     const shop = await findUserShop(getDb(), getAuthUser(context).id);
-    return context.json({ shop: shop ? toShopDto(shop) : null }, 200);
+    return context.json({ shop: shop ? toShopDto(shop, isWbMock(context.req.raw)) : null }, 200);
   });
 
   router.openapi(ensureShopRoute, async (context) => {
     const shop = await getOrCreateUserShop(getDb(), getAuthUser(context).id);
-    return context.json({ shop: toShopDto(shop) }, 200);
+    return context.json({ shop: toShopDto(shop, isWbMock(context.req.raw)) }, 200);
   });
 
   router.openapi(connect, async (context) => {
     const shop = await getOrCreateUserShop(getDb(), getAuthUser(context).id);
     const { token } = context.req.valid('json');
-    const { sellerId, expiresAt } = await verifyToken(token);
+    const mock = isWbMock(context.req.raw);
+    const { sellerId, expiresAt } = await verifyToken(token, mock);
     const existing = connectedSeller(shop);
     if (existing && existing !== sellerId)
       throw new HttpError(400, 'Для другого магазина WB используйте отдельный аккаунт Pulse.');
     const [updated] = await getDb()
       .update(shops)
       .set({
-        wbTokenEncrypted: wbMock ? 'demo:' + crypto.randomUUID() : encryptToken(token, shop.id),
+        wbTokenEncrypted: encryptToken(token, shop.id, mock),
         wbSellerId: sellerId,
         wbTokenExpiresAt: expiresAt,
         wbTokenCheckedAt: new Date(),
@@ -174,12 +181,13 @@ export function createShopRoutes(getDb: () => AppDb) {
   router.openapi(check, async (context) => {
     const shop = await findUserShop(getDb(), getAuthUser(context).id);
     if (!shop?.wbTokenEncrypted) throw new HttpError(404, 'Сначала подключите токен WB.');
-    if (shop.wbTokenEncrypted.startsWith('demo:') !== wbMock)
-      throw new HttpError(400, 'Подключите магазин заново после смены режима.');
-    const token = wbMock ? 'demo' : decryptToken(shop.wbTokenEncrypted, shop.id);
+    const mock = isWbMock(context.req.raw);
+    if (!acceptsToken(shop.wbTokenEncrypted, mock))
+      throw new HttpError(400, 'Проверьте подключение магазина в настройках.');
+    const token = decryptToken(shop.wbTokenEncrypted, shop.id);
     let rejection: HttpError | undefined;
     try {
-      await verifyToken(token);
+      await verifyToken(token, mock);
     } catch (error) {
       if (!(error instanceof HttpError) || error.status !== 400) throw error;
       rejection = error;

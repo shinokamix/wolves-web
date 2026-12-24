@@ -2,6 +2,7 @@ import { z } from '@hono/zod-openapi';
 
 export const ShopSchema = z.object({
   id: z.string(),
+  wbMock: z.boolean(),
   wbTokenCheckedAt: z.string().nullable(),
   wbTokenRejected: z.boolean(),
   wbTokenExpiresAt: z.string().nullable(),

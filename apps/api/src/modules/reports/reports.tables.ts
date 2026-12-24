@@ -1,3 +1,4 @@
+// Schema only. Preserve historical data on db:push.
 import {
   bigint,
   index,
@@ -9,15 +10,6 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import type {
-  AdditionalMarketplace,
-  ExpenseBreakdown,
-  Marketplace,
-  ReportOperation,
-  SyncPeriod,
-  SyncStatus,
-} from './reports.schema.js';
-import type { ParsedReport } from './reports.calculation.js';
 import { shops } from '../shops/index.js';
 
 export const reports = pgTable(
@@ -28,13 +20,13 @@ export const reports = pgTable(
       .notNull()
       .references(() => shops.id, { onDelete: 'cascade' }),
     externalReportId: text('external_report_id').notNull(),
-    marketplace: text('marketplace').$type<Marketplace>().notNull().default('wb'),
+    marketplace: text('marketplace').notNull().default('wb'),
     periodStart: text('period_start').notNull(),
     periodEnd: text('period_end').notNull(),
     lineCount: integer('line_count').notNull(),
     salesKopecks: bigint('sales_kopecks', { mode: 'number' }).notNull(),
     payoutKopecks: bigint('payout_kopecks', { mode: 'number' }).notNull(),
-    breakdown: jsonb('breakdown').$type<ExpenseBreakdown>(),
+    breakdown: jsonb('breakdown'),
     unclassifiedCount: integer('unclassified_count').notNull().default(0),
     uploadedAt: timestamp('uploaded_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -49,23 +41,23 @@ export const reports = pgTable(
   ],
 );
 
-export type ReportRow = typeof reports.$inferSelect;
-
+// Keep the legacy table in the schema so db:push preserves existing connections.
 export const marketplaceConnections = pgTable(
   'marketplace_connections',
   {
     shopId: text('shop_id')
       .notNull()
       .references(() => shops.id, { onDelete: 'cascade' }),
-    marketplace: text('marketplace').$type<AdditionalMarketplace>().notNull(),
+    marketplace: text('marketplace').notNull(),
     accountId: text('account_id'),
     encryptedKey: text('encrypted_key'),
-    pendingReport: jsonb('pending_report').$type<{ id: string; period: SyncPeriod }>(),
+    pendingReport: jsonb('pending_report').$type<{
+      id: string;
+      period: { dateFrom: string; dateTo: string };
+    }>(),
   },
   (table) => [primaryKey({ columns: [table.shopId, table.marketplace] })],
 );
-
-export type MarketplaceConnection = typeof marketplaceConnections.$inferSelect;
 
 export const reportOperations = pgTable(
   'report_operations',
@@ -74,7 +66,7 @@ export const reportOperations = pgTable(
       .notNull()
       .references(() => reports.id, { onDelete: 'cascade' }),
     sourceRow: integer('source_row').notNull(),
-    data: jsonb('data').$type<ReportOperation>().notNull(),
+    data: jsonb('data').notNull(),
   },
   (table) => [uniqueIndex('report_operations_report_row_uidx').on(table.reportId, table.sourceRow)],
 );
@@ -88,9 +80,9 @@ export const reportSyncs = pgTable(
     tokenHash: text('token_hash').notNull(),
     dateFrom: text('date_from').notNull(),
     dateTo: text('date_to').notNull(),
-    status: text('status').$type<SyncStatus['status']>().notNull(),
+    status: text('status').notNull(),
     cursor: text('cursor').notNull(),
-    partials: jsonb('partials').$type<Omit<ParsedReport, 'operations'>[]>().notNull(),
+    partials: jsonb('partials').notNull(),
     processedRows: integer('processed_rows').notNull(),
     created: integer('created').notNull(),
     updated: integer('updated').notNull(),
@@ -101,7 +93,6 @@ export const reportSyncs = pgTable(
   },
   (table) => [index('report_syncs_due_idx').on(table.status, table.nextRequestAt)],
 );
-export type ReportSync = typeof reportSyncs.$inferSelect;
 
 export const stagedOperations = pgTable(
   'staged_operations',
@@ -112,7 +103,7 @@ export const stagedOperations = pgTable(
     externalReportId: text('external_report_id').notNull(),
     externalRowId: text('external_row_id').notNull(),
     sourceRow: integer('source_row').notNull(),
-    data: jsonb('data').$type<ReportOperation>().notNull(),
+    data: jsonb('data').notNull(),
   },
   (table) => [
     uniqueIndex('staged_operations_row_uidx').on(

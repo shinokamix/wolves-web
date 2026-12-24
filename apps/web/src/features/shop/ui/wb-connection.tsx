@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
-import { Link } from '@tanstack/react-router';
+import { agentEnabled } from '@/shared/config';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { CheckCircle, DotsThree, WarningCircle, X } from '@phosphor-icons/react';
 import { Badge, Button, TextField } from '@/shared/ui';
 import { useWbConnection, type ShopDto } from '../api/use-shop';
@@ -10,6 +11,7 @@ import { Actions, Backdrop, Panel, Popup } from './wb-connection.styles';
 type Modal = 'connect' | 'disconnect';
 
 export function WbConnection({ shop }: { shop: ShopDto }) {
+  const navigate = useNavigate();
   const connection = useWbConnection();
   const [modal, setModal] = useState<Modal | null>(null);
   const [token, setToken] = useState('');
@@ -35,8 +37,12 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
     connection.mutate(action === 'connect' ? { action, token: token.trim() } : { action }, {
       onSuccess: () => {
         changeModal(null);
+        if (action === 'connect') void navigate({ to: agentEnabled() ? '/agent' : '/overview' });
         if (action === 'check')
-          setNotice({ role: 'status', text: 'WB подтвердил доступ к финансам.' });
+          setNotice({
+            role: 'status',
+            text: shop.wbMock ? 'Демо-магазин подключён.' : 'WB подтвердил доступ к финансам.',
+          });
         if (action === 'disconnect')
           setNotice({ role: 'status', text: 'Токен удалён из магазина.' });
       },
@@ -48,7 +54,7 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
   return (
     <Panel>
       <header>
-        <h2>Wildberries API</h2>
+        <h2>Wildberries {shop.wbMock ? '· Демо' : 'API'}</h2>
         {expires ? (
           <>
             {rejected || soon ? (
@@ -91,9 +97,11 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
         <>
           {rejected ? (
             <p>
-              {expired ? 'Срок действия токена истёк.' : 'WB отклонил токен.'} Загруженные отчёты
-              сохранены.
+              {expired ? 'Срок действия токена истёк.' : 'WB отклонил токен.'} Подключите магазин
+              заново.
             </p>
+          ) : shop.wbMock ? (
+            <p>Обзор и агент используют демонстрационные данные.</p>
           ) : (
             <p>
               Финансы · Только чтение · Действует до{' '}
@@ -116,11 +124,15 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
           )}
         </>
       ) : (
-        <p>Подключите доступ к финансовым отчётам Wildberries.</p>
+        <p>
+          {shop.wbMock
+            ? 'Введите любое слово, например demo. Настоящий токен не нужен.'
+            : 'Подключите доступ к финансовым отчётам Wildberries.'}
+        </p>
       )}
       {expires && !rejected && (
         <p>
-          <Link to="/overview">Перейти к синхронизации отчётов</Link>
+          <Link to="/overview">Открыть обзор</Link>
         </p>
       )}
       {!modal && feedback}
@@ -147,7 +159,13 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
             </Dialog.Title>
             <Dialog.Description>
               {removing ? (
-                'Удалим токен из магазина. Загруженные отчёты сохранятся. Отозвать сам токен можно в кабинете WB.'
+                shop.wbMock ? (
+                  'Доступ к демоданным отключится.'
+                ) : (
+                  'Удалим токен из магазина. Отозвать сам токен можно в кабинете WB.'
+                )
+              ) : shop.wbMock ? (
+                'Введите любое слово. Демомагазин работает без обращения в Wildberries.'
               ) : (
                 <>
                   В разделе{' '}
@@ -176,8 +194,12 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
                   type="password"
                   autoComplete="off"
                   maxLength={8192}
-                  placeholder="Вставьте токен WB"
-                  hint="Токен хранится в зашифрованном виде."
+                  placeholder={shop.wbMock ? 'demo' : 'Вставьте токен WB'}
+                  hint={
+                    shop.wbMock
+                      ? 'Введённое значение не сохраняется.'
+                      : 'Токен хранится в зашифрованном виде.'
+                  }
                   value={token}
                   disabled={pending}
                   onChange={(event) => {

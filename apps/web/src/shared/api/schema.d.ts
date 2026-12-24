@@ -66,6 +66,7 @@ export interface paths {
                         "application/json": {
                             shop: {
                                 id: string;
+                                wbMock: boolean;
                                 wbTokenCheckedAt: string | null;
                                 wbTokenRejected: boolean;
                                 wbTokenExpiresAt: string | null;
@@ -105,6 +106,7 @@ export interface paths {
                         "application/json": {
                             shop: {
                                 id: string;
+                                wbMock: boolean;
                                 wbTokenCheckedAt: string | null;
                                 wbTokenRejected: boolean;
                                 wbTokenExpiresAt: string | null;
@@ -390,463 +392,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/reports/marketplaces": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Marketplaces added to the current shop */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            marketplace: "ozon" | "yandex" | "megamarket";
-                            accountId: string | null;
-                            pendingPeriod: {
-                                /** Format: date */
-                                dateFrom: string;
-                                /** Format: date */
-                                dateTo: string;
-                            } | null;
-                        }[];
-                    };
-                };
-                /** @description Marketplace error */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/reports/marketplaces/{marketplace}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    marketplace: "ozon" | "yandex" | "megamarket";
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        credentials?: {
-                            accountId: string;
-                            apiKey: string;
-                        } | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Saved marketplace */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            marketplace: "ozon" | "yandex" | "megamarket";
-                            accountId: string | null;
-                            pendingPeriod: {
-                                /** Format: date */
-                                dateFrom: string;
-                                /** Format: date */
-                                dateTo: string;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/reports/marketplaces/{marketplace}/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    marketplace: "ozon" | "yandex";
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: date */
-                        dateFrom: string;
-                        /** Format: date */
-                        dateTo: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Marketplace import status */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            status: "pending" | "completed";
-                            imported: number;
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Marketplace error */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/reports/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Latest sync for the active shop */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            sync: {
-                                /** Format: date */
-                                dateFrom: string;
-                                /** Format: date */
-                                dateTo: string;
-                                /** @enum {string} */
-                                status: "queued" | "running" | "waiting" | "completed" | "failed";
-                                processedRows: number;
-                                created: number;
-                                updated: number;
-                                lastSuccessAt: string | null;
-                                nextRequestAt: string;
-                                message: string | null;
-                                preview: {
-                                    salesKopecks: number;
-                                    payoutKopecks: number;
-                                    unclassifiedCount: number;
-                                } | null;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description Sync unavailable */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: date */
-                        dateFrom: string;
-                        /** Format: date */
-                        dateTo: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Queued weekly reports */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** Format: date */
-                            dateFrom: string;
-                            /** Format: date */
-                            dateTo: string;
-                            /** @enum {string} */
-                            status: "queued" | "running" | "waiting" | "completed" | "failed";
-                            processedRows: number;
-                            created: number;
-                            updated: number;
-                            lastSuccessAt: string | null;
-                            nextRequestAt: string;
-                            message: string | null;
-                            preview: {
-                                salesKopecks: number;
-                                payoutKopecks: number;
-                                unclassifiedCount: number;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description Sync unavailable */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Sync unavailable */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Sync unavailable */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/reports": {
+    "/api/analytics/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -856,7 +402,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    marketplace?: ("wb" | "ozon" | "yandex" | "megamarket") | "all";
+                    period?: "7d" | "30d" | "90d" | "180d";
                 };
                 header?: never;
                 path?: never;
@@ -864,214 +410,73 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Uploaded realization reports for the active shop */
+                /** @description Shop overview in kopecks */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            reports: {
-                                id: string;
-                                /** @enum {string} */
-                                marketplace: "wb" | "ozon" | "yandex" | "megamarket";
-                                externalReportId: string;
-                                periodStart: string;
-                                periodEnd: string;
-                                lineCount: number;
-                                salesKopecks: number;
-                                payoutKopecks: number;
-                                breakdown: {
-                                    commission: number;
-                                    logistics: number;
-                                    storage: number;
-                                    acceptance: number;
-                                    penalties: number;
-                                    deductions: number;
-                                    adjustments: number;
-                                    unclassified: number;
-                                } | null;
-                                unclassifiedCount: number;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/reports/{reportId}/operations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query: {
-                    category: "commission" | "logistics" | "storage" | "acceptance" | "penalties" | "deductions" | "adjustments" | "unclassified";
-                    offset?: number | null;
-                };
-                header?: never;
-                path: {
-                    reportId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Source operations contributing to an expense category */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            pageSize: number;
-                            operations: {
-                                sourceRow: number;
-                                externalRowId?: string;
-                                occurredOn: string | null;
-                                operation: string;
-                                article: string | null;
-                                retailAmountKopecks: number;
-                                forPayKopecks: number;
-                                salesKopecks: number;
-                                payoutKopecks: number;
-                                breakdown: {
-                                    commission: number;
-                                    logistics: number;
-                                    storage: number;
-                                    acceptance: number;
-                                    penalties: number;
-                                    deductions: number;
-                                    adjustments: number;
-                                    unclassified: number;
+                            current: {
+                                start: string;
+                                end: string;
+                                totals: {
+                                    sales: number;
+                                    payout: number;
+                                    withheld: number;
+                                    rate: number | null;
+                                    unclassifiedCount: number;
                                 };
-                            }[];
-                            total: number;
-                            totalKopecks: number;
+                                trend: {
+                                    start: string;
+                                    end: string;
+                                    totals: {
+                                        sales: number;
+                                        payout: number;
+                                        withheld: number;
+                                        rate: number | null;
+                                        unclassifiedCount: number;
+                                    };
+                                }[];
+                            };
+                            previous: {
+                                start: string;
+                                end: string;
+                                totals: {
+                                    sales: number;
+                                    payout: number;
+                                    withheld: number;
+                                    rate: number | null;
+                                    unclassifiedCount: number;
+                                };
+                                trend: {
+                                    start: string;
+                                    end: string;
+                                    totals: {
+                                        sales: number;
+                                        payout: number;
+                                        withheld: number;
+                                        rate: number | null;
+                                        unclassifiedCount: number;
+                                    };
+                                }[];
+                            } | null;
+                            expenses: {
+                                commission: number;
+                                logistics: number;
+                                storage: number;
+                                acceptance: number;
+                                penalties: number;
+                                deductions: number;
+                                adjustments: number;
+                                unclassified: number;
+                            };
+                            updatedAt: string;
+                            hasData: boolean;
                         };
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-                /** @description Report not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            details?: string[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/reports/upload": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "multipart/form-data": {
-                        /**
-                         * @default wb
-                         * @enum {string}
-                         */
-                        marketplace?: "wb" | "ozon" | "yandex" | "megamarket";
-                        /** Format: binary */
-                        file: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Parsed and stored realization reports */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            uploaded: {
-                                id: string;
-                                /** @enum {string} */
-                                marketplace: "wb" | "ozon" | "yandex" | "megamarket";
-                                externalReportId: string;
-                                periodStart: string;
-                                periodEnd: string;
-                                lineCount: number;
-                                salesKopecks: number;
-                                payoutKopecks: number;
-                                breakdown: {
-                                    commission: number;
-                                    logistics: number;
-                                    storage: number;
-                                    acceptance: number;
-                                    penalties: number;
-                                    deductions: number;
-                                    adjustments: number;
-                                    unclassified: number;
-                                } | null;
-                                unclassifiedCount: number;
-                                /** @enum {string} */
-                                status: "created" | "updated";
-                            }[];
-                        };
-                    };
-                };
-                /** @description Invalid file */
+                /** @description Request failed */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -1083,20 +488,58 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    period?: "7d" | "30d" | "90d" | "180d";
+                    category: "commission" | "logistics" | "storage" | "acceptance" | "penalties" | "deductions" | "adjustments" | "unclassified";
+                    offset?: number | null;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Expense operations in kopecks */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            error: string;
-                            details?: string[];
+                            pageSize: number;
+                            total: number;
+                            totalKopecks: number;
+                            operations: {
+                                id: string;
+                                date: string;
+                                article: string | null;
+                                operation: string;
+                                amount: number;
+                            }[];
                         };
                     };
                 };
-                /** @description Marketplace was not added to the current shop */
-                404: {
+                /** @description Request failed */
+                400: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1109,6 +552,8 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

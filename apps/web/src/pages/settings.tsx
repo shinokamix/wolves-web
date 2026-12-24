@@ -3,7 +3,6 @@ import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouteContext } from '@tanstack/react-router';
 import { SignOut } from '@phosphor-icons/react';
-import { MarketplaceSettings } from '@/features/reports';
 import { useShopQuery, WbConnection } from '@/features/shop';
 import { Button } from '@/shared/ui';
 import { authClient } from '@/shared/api/auth-client';
@@ -127,10 +126,7 @@ export default function SettingsPage() {
           </Button>
         </div>
       ) : (
-        <>
-          <WbConnection shop={shopQuery.data} />
-          <MarketplaceSettings />
-        </>
+        <WbConnection shop={shopQuery.data} />
       )}
     </Layout>
   );

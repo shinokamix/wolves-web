@@ -1,3 +1,4 @@
+import { wbMock } from '../../core/wb.js';
 import crypto from 'node:crypto';
 import { createRoute } from '@hono/zod-openapi';
 import { and, eq, isNull } from 'drizzle-orm';
@@ -10,13 +11,22 @@ import {
   type ShopDto,
 } from './shops.schema.js';
 import { shops, type ShopRow } from './shops.tables.js';
-import { decryptToken, encryptToken, verifyToken } from './wb-token.service.js';
+import { decryptToken, encryptToken, tokenClaims, verifyToken } from './wb-token.service.js';
+
+function connectedSeller(shop: ShopRow) {
+  if (shop.wbSellerId || !shop.wbTokenEncrypted) return shop.wbSellerId;
+  if (shop.wbTokenEncrypted.startsWith('demo:')) return 'demo';
+  return tokenClaims(decryptToken(shop.wbTokenEncrypted, shop.id)).sid;
+}
 
 function toShopDto(row: ShopRow): ShopDto {
   return {
     id: row.id,
+    wbMock,
     wbTokenCheckedAt: row.wbTokenCheckedAt?.toISOString() ?? null,
-    wbTokenRejected: row.wbTokenRejected,
+    wbTokenRejected:
+      row.wbTokenRejected ||
+      Boolean(row.wbTokenEncrypted && row.wbTokenEncrypted.startsWith('demo:') !== wbMock),
     wbTokenExpiresAt: row.wbTokenExpiresAt?.toISOString() ?? null,
   };
 }
@@ -105,13 +115,26 @@ const disconnect = createRoute({ method: 'delete', path: '/wb-token', responses:
 function unchangedToken(shop: ShopRow) {
   return and(
     eq(shops.id, shop.id),
+    shop.wbSellerId ? eq(shops.wbSellerId, shop.wbSellerId) : isNull(shops.wbSellerId),
     shop.wbTokenEncrypted
       ? eq(shops.wbTokenEncrypted, shop.wbTokenEncrypted)
       : isNull(shops.wbTokenEncrypted),
   );
 }
 
-export function createShopRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
+export function requireWbToken(shop: ShopRow | null) {
+  if (
+    !shop?.wbTokenEncrypted ||
+    !shop.wbTokenExpiresAt ||
+    shop.wbTokenRejected ||
+    shop.wbTokenExpiresAt.getTime() <= Date.now() ||
+    shop.wbTokenEncrypted.startsWith('demo:') !== wbMock
+  )
+    throw new HttpError(400, 'Подключите Wildberries в настройках.');
+  return wbMock ? 'demo' : decryptToken(shop.wbTokenEncrypted, shop.id);
+}
+
+export function createShopRoutes(getDb: () => AppDb) {
   const router = createRouter();
 
   router.openapi(getShopRoute, async (context) => {
@@ -127,12 +150,16 @@ export function createShopRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
   router.openapi(connect, async (context) => {
     const shop = await getOrCreateUserShop(getDb(), getAuthUser(context).id);
     const { token } = context.req.valid('json');
-    const wbTokenExpiresAt = await verifyToken(token, wbFetch);
+    const { sellerId, expiresAt } = await verifyToken(token);
+    const existing = connectedSeller(shop);
+    if (existing && existing !== sellerId)
+      throw new HttpError(400, 'Для другого магазина WB используйте отдельный аккаунт Pulse.');
     const [updated] = await getDb()
       .update(shops)
       .set({
-        wbTokenEncrypted: encryptToken(token, shop.id),
-        wbTokenExpiresAt,
+        wbTokenEncrypted: wbMock ? 'demo:' + crypto.randomUUID() : encryptToken(token, shop.id),
+        wbSellerId: sellerId,
+        wbTokenExpiresAt: expiresAt,
         wbTokenCheckedAt: new Date(),
         wbTokenRejected: false,
         updatedAt: new Date(),
@@ -140,16 +167,19 @@ export function createShopRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
       .where(unchangedToken(shop))
       .returning({ id: shops.id });
     if (!updated) throw new HttpError(409, 'Подключение уже изменилось. Повторите попытку.');
+
     return context.body(null, 204);
   });
 
   router.openapi(check, async (context) => {
     const shop = await findUserShop(getDb(), getAuthUser(context).id);
     if (!shop?.wbTokenEncrypted) throw new HttpError(404, 'Сначала подключите токен WB.');
-    const token = decryptToken(shop.wbTokenEncrypted, shop.id);
+    if (shop.wbTokenEncrypted.startsWith('demo:') !== wbMock)
+      throw new HttpError(400, 'Подключите магазин заново после смены режима.');
+    const token = wbMock ? 'demo' : decryptToken(shop.wbTokenEncrypted, shop.id);
     let rejection: HttpError | undefined;
     try {
-      await verifyToken(token, wbFetch);
+      await verifyToken(token);
     } catch (error) {
       if (!(error instanceof HttpError) || error.status !== 400) throw error;
       rejection = error;
@@ -169,18 +199,21 @@ export function createShopRoutes(getDb: () => AppDb, wbFetch: typeof fetch) {
   });
 
   router.openapi(disconnect, async (context) => {
-    const [shop] = await getDb()
+    const shop = await findUserShop(getDb(), getAuthUser(context).id);
+    if (!shop) throw new HttpError(404, 'Магазин не найден.');
+    const [updated] = await getDb()
       .update(shops)
       .set({
+        wbSellerId: connectedSeller(shop),
         wbTokenEncrypted: null,
         wbTokenExpiresAt: null,
         wbTokenCheckedAt: null,
         wbTokenRejected: false,
         updatedAt: new Date(),
       })
-      .where(eq(shops.userId, getAuthUser(context).id))
+      .where(unchangedToken(shop))
       .returning({ id: shops.id });
-    if (!shop) throw new HttpError(404, 'Магазин не найден.');
+    if (!updated) throw new HttpError(409, 'Подключение уже изменилось. Повторите попытку.');
     return context.body(null, 204);
   });
 

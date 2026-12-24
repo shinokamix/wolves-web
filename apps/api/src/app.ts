@@ -4,7 +4,7 @@ import { csrf } from 'hono/csrf';
 import { createDatabase, type AppDb } from './core/db.js';
 import { createRequireAuth, createRouter, onError } from './core/http.js';
 import { createAuth, type AuthInstance } from './modules/auth/index.js';
-import { createReportRoutes } from './modules/reports/index.js';
+import { createAnalyticsRoutes } from './modules/analytics/index.js';
 import { createShopRoutes } from './modules/shops/index.js';
 import { createAgentRoutes } from './modules/agent/agent.routes.js';
 import { createAnalyst } from './modules/agent/agent.service.js';
@@ -12,8 +12,6 @@ import { createAnalyst } from './modules/agent/agent.service.js';
 export type AppDeps = {
   db?: AppDb;
   auth?: AuthInstance;
-  wbFetch?: typeof fetch;
-  marketplaceFetch?: typeof fetch;
   analyst?: ReturnType<typeof createAnalyst>;
 };
 
@@ -99,14 +97,11 @@ export function createApp(deps: AppDeps = {}) {
 
   app.use('/api/shop', requireAuth);
   app.use('/api/shop/*', requireAuth);
-  app.route('/api/shop', createShopRoutes(getDb, deps.wbFetch ?? fetch));
+  app.route('/api/shop', createShopRoutes(getDb));
 
-  app.use('/api/reports', requireAuth);
-  app.use('/api/reports/*', requireAuth);
-  app.route(
-    '/api/reports',
-    createReportRoutes(getDb, deps.wbFetch ?? fetch, deps.marketplaceFetch ?? fetch),
-  );
+  app.use('/api/analytics', requireAuth);
+  app.use('/api/analytics/*', requireAuth);
+  app.route('/api/analytics', createAnalyticsRoutes(getDb));
 
   app.use('/api/agent', requireAuth);
   app.use('/api/agent/*', requireAuth);

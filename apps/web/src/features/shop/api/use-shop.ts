@@ -5,6 +5,14 @@ import type { paths } from '@/shared/api/schema';
 export type ShopDto =
   paths['/api/shop']['put']['responses']['200']['content']['application/json']['shop'];
 
+export function isWbConnected(shop: ShopDto) {
+  return Boolean(
+    shop.wbTokenExpiresAt &&
+    !shop.wbTokenRejected &&
+    Date.parse(shop.wbTokenExpiresAt) > Date.now(),
+  );
+}
+
 const SHOP_QUERY_KEY = ['shop'] as const;
 
 export function useShopQuery() {

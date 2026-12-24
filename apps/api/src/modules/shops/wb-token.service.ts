@@ -1,3 +1,4 @@
+import { wbMock } from '../../core/wb.js';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { z } from '@hono/zod-openapi';
 import { HttpError } from '../../core/http.js';
@@ -5,6 +6,11 @@ import { HttpError } from '../../core/http.js';
 const FINANCE = 1 << 13;
 const READ_ONLY = 1 << 30;
 const claims = z.object({
+  sid: z
+    .string()
+    .trim()
+    .min(1)
+    .transform((id) => `wb:${id}`),
   s: z.number().int().nonnegative(),
   exp: z.number().int().positive().max(8640000000000),
   acc: z.number().int(),
@@ -40,7 +46,7 @@ export function decryptToken(encrypted: string, shopId: string) {
   }
 }
 
-export async function verifyToken(token: string, request: typeof fetch) {
+export function tokenClaims(token: string) {
   const payload = /^[\w-]+\.([\w-]+)\.[\w-]+$/.exec(token)?.[1];
   let decoded: unknown;
   try {
@@ -50,7 +56,12 @@ export async function verifyToken(token: string, request: typeof fetch) {
   }
   const parsed = claims.safeParse(decoded);
   if (!parsed.success) throw new HttpError(400, 'Проверьте формат токена WB.');
-  const { acc, t, s, exp } = parsed.data;
+  return parsed.data;
+}
+
+export async function verifyToken(token: string) {
+  if (wbMock) return { sellerId: 'demo', expiresAt: new Date(Date.now() + 180 * 86400000) };
+  const { acc, t, s, exp, sid } = tokenClaims(token);
   if (acc !== 1 || t) throw new HttpError(400, 'Создайте базовый токен WB для ручной интеграции.');
   if (!(s & READ_ONLY) || !(s & FINANCE)) {
     throw new HttpError(400, 'Нужен токен категории «Финансы» с доступом «Только чтение».');
@@ -61,7 +72,7 @@ export async function verifyToken(token: string, request: typeof fetch) {
   }
 
   // Local claims are untrusted until WB accepts the signed token.
-  const response = await request('https://finance-api.wildberries.ru/ping', {
+  const response = await fetch('https://finance-api.wildberries.ru/ping', {
     headers: { Authorization: token },
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
@@ -76,5 +87,5 @@ export async function verifyToken(token: string, request: typeof fetch) {
     throw new HttpError(429, 'Слишком много проверок. Повторите через минуту.');
   if (response?.status !== 200)
     throw new HttpError(503, 'Не удалось связаться с WB. Повторите позже.');
-  return expiresAt;
+  return { sellerId: sid, expiresAt };
 }

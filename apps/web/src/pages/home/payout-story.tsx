@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { demoWeek } from '@/features/reports';
+import { demoWeek } from '@/features/analytics';
 import { formatRub } from '@/shared/lib/format';
 
 const { sales, withheld, payout, expenses, period } = demoWeek;

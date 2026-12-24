@@ -1,33 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 import styled from '@emotion/styled';
-import { GearSix } from '@phosphor-icons/react';
-import { Link } from '@tanstack/react-router';
-import {
-  marketplaceNames,
-  OverviewDashboard,
-  useMarketplaces,
-  useReportsQuery,
-  type Marketplace,
-} from '@/features/reports';
-import { useShopQuery } from '@/features/shop';
-import { Button, SelectField } from '@/shared/ui';
+import { OverviewDashboard } from '@/features/analytics';
+import { useShopQuery, isWbConnected, WbConnection } from '@/features/shop';
+import { Button } from '@/shared/ui';
 
 const Dashboard = styled.div`
   h1 {
-    margin: 0 0 10px;
+    margin: 0 0 24px;
     font-weight: 500;
     font-size: 32px;
     letter-spacing: -0.045em;
-  }
-  .marketplaces h1 {
-    margin: 0 auto 0 0;
-  }
-  .marketplaces {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 24px;
   }
   .sub {
     margin: 0;
@@ -49,54 +31,10 @@ const Dashboard = styled.div`
 
 export default function OverviewPage() {
   const shopQuery = useShopQuery();
-  const marketplaces = useMarketplaces(Boolean(shopQuery.data));
-  const [selectedMarketplace, setSelectedMarketplace] = useState<Marketplace>('wb');
-  const addedMarketplace = marketplaces.data?.find(
-    (item) => item.marketplace === selectedMarketplace,
-  );
-  const marketplace = addedMarketplace?.marketplace ?? 'wb';
-  const reportsQuery = useReportsQuery(Boolean(shopQuery.data), marketplace);
-  const items = [
-    { value: 'wb' as const, label: marketplaceNames.wb },
-    ...(marketplaces.data ?? []).map(({ marketplace: value }) => ({
-      value,
-      label: marketplaceNames[value],
-    })),
-  ];
 
   return (
     <Dashboard>
-      {shopQuery.data && (
-        <div className="marketplaces">
-          <h1>Обзор</h1>
-          {items.length > 1 ? (
-            <SelectField
-              label="Маркетплейс"
-              value={marketplace}
-              items={items}
-              onValueChange={(value) => {
-                const item = items.find((option) => option.value === value);
-                if (item) setSelectedMarketplace(item.value);
-              }}
-            />
-          ) : (
-            <Button
-              variant="secondary"
-              nativeButton={false}
-              render={<Link to="/settings" />}
-              title="Настройки площадок"
-            >
-              {marketplaceNames.wb}
-              <GearSix size={16} />
-            </Button>
-          )}
-          {marketplaces.isError && (
-            <p className="sub" role="alert">
-              {marketplaces.error.message}
-            </p>
-          )}
-        </div>
-      )}
+      <h1>Обзор</h1>
       {shopQuery.isPending ? (
         <p className="sub">Загружаем данные магазина…</p>
       ) : shopQuery.isError ? (
@@ -111,36 +49,10 @@ export default function OverviewPage() {
             Повторить
           </Button>
         </div>
-      ) : reportsQuery.isPending ? (
-        <p className="sub">Загружаем отчёты…</p>
-      ) : reportsQuery.isError ? (
-        <div className="error-box" role="alert">
-          <span>{reportsQuery.error.message}</span>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void reportsQuery.refetch();
-            }}
-          >
-            Повторить
-          </Button>
-        </div>
+      ) : isWbConnected(shopQuery.data) ? (
+        <OverviewDashboard shopId={shopQuery.data.id} demo={shopQuery.data.wbMock} />
       ) : (
-        <OverviewDashboard
-          key={marketplace}
-          reports={reportsQuery.data}
-          shopId={shopQuery.data.id}
-          marketplace={marketplace}
-          addedMarketplace={addedMarketplace}
-          connection={
-            !shopQuery.data.wbTokenExpiresAt
-              ? 'missing'
-              : shopQuery.data.wbTokenRejected ||
-                  Date.parse(shopQuery.data.wbTokenExpiresAt) <= Date.now()
-                ? 'invalid'
-                : 'connected'
-          }
-        />
+        <WbConnection shop={shopQuery.data} />
       )}
     </Dashboard>
   );

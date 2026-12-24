@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import styled from '@emotion/styled';
-import { ArrowUp, SpinnerGap } from '@phosphor-icons/react';
+import { ArrowUp, Stop } from '@phosphor-icons/react';
 import { Button, subtleGlassSurface } from '@/shared/ui';
 
 const Composer = styled.form`
@@ -43,16 +43,6 @@ const Composer = styled.form`
     color: var(--muted);
     font-size: 12px;
   }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    [aria-busy='true'] svg {
-      animation: spin 1s linear infinite;
-    }
-  }
   > button {
     flex: none;
     align-self: flex-end;
@@ -75,12 +65,13 @@ const Composer = styled.form`
 
 type PromptInputProps = {
   pending: boolean;
+  onStop?: () => void;
   draft: string;
   onChange: (value: string) => void;
   onSend: (question: string) => void;
 };
 
-export function PromptInput({ pending, draft, onChange, onSend }: PromptInputProps) {
+export function PromptInput({ pending, onStop, draft, onChange, onSend }: PromptInputProps) {
   const input = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
   const disabled = pending || !draft.trim();
@@ -130,14 +121,21 @@ export function PromptInput({ pending, draft, onChange, onSend }: PromptInputPro
         }}
       />
       {draft.length >= 700 && <span>{draft.length}/800</span>}
-      <Button
-        type="submit"
-        aria-label={pending ? 'Ждём ответ' : 'Отправить'}
-        aria-busy={pending}
-        disabled={disabled}
-      >
-        {pending ? <SpinnerGap size={16} /> : <ArrowUp size={16} weight="bold" />}
-      </Button>
+      {pending ? (
+        <Button
+          key="stop"
+          type="button"
+          aria-label="Остановить ответ"
+          onClick={onStop}
+          disabled={!onStop}
+        >
+          <Stop size={15} weight="fill" />
+        </Button>
+      ) : (
+        <Button type="submit" aria-label="Отправить" disabled={disabled}>
+          <ArrowUp size={16} weight="bold" />
+        </Button>
+      )}
     </Composer>
   );
 }

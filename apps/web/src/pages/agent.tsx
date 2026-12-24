@@ -63,5 +63,5 @@ export default function AgentPage() {
         </Button>
       </Setup>
     );
-  return <AgentChat shopId={shop.data.id} />;
+  return <AgentChat key={shop.data.id} shopId={shop.data.id} />;
 }

@@ -1,18 +1,24 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { Link } from '@tanstack/react-router';
-import { CaretDown, Check, Copy } from '@phosphor-icons/react';
-import { Button, Card, subtleGlassSurface } from '@/shared/ui';
-import { formatRubExact } from '@/shared/lib/format';
+import { CaretDown, Check, Copy, WarningCircle } from '@phosphor-icons/react';
+import { Button, subtleGlassSurface } from '@/shared/ui';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+import type { Turn } from '../model/turn';
 import { useAgent } from '../api/use-agent';
 import { PromptInput } from './prompt-input';
 import { TurnRail } from './turn-rail';
 
 const Chat = styled.section`
-  --message-surface: color-mix(in srgb, var(--text) 12%, var(--bg));
   --chat-width: min(46rem, 100% - 96px);
+  --actions-h: 24px;
   @media (max-width: 767px) {
     --chat-width: calc(100% - 24px);
+  }
+  @media (pointer: coarse) {
+    --actions-h: 32px;
   }
   flex: 1;
   min-height: 0;
@@ -35,15 +41,10 @@ const Chat = styled.section`
     position: relative;
     flex: none;
   }
-  .composer > p {
-    width: var(--chat-width);
-    margin: 0 auto;
-    padding-block: 8px;
-    background: var(--bg);
-  }
   .thread {
     margin-bottom: calc(-1 * var(--overlap, 0px));
     scroll-padding-bottom: var(--overlap, 0px);
+    overflow-anchor: none;
     position: relative;
     flex: 1;
     min-height: 0;
@@ -53,9 +54,11 @@ const Chat = styled.section`
     scrollbar-color: var(--border) transparent;
   }
   .messages {
+    padding: 24px 0 calc(var(--overlap, 0px) + 24px);
     width: var(--chat-width);
     margin: auto;
-    padding: 24px 0 var(--overlap, 0px);
+    display: flex;
+    flex-direction: column;
   }
   button.latest[data-variant='secondary']:not([data-disabled]) {
     ${subtleGlassSurface}
@@ -93,136 +96,217 @@ const Chat = styled.section`
     line-height: 1.15;
     margin: 0;
   }
+  article {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+  .user {
+    position: relative;
+    align-self: flex-end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    max-width: min(80%, 32rem);
+  }
+  .bubble,
+  .reply {
+    border-radius: var(--radius-panel);
+    padding: 12px 16px;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .question {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.625;
+    white-space: pre-wrap;
+    background: color-mix(in srgb, var(--text) 13%, transparent);
+  }
+  .reply {
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+    max-width: min(100%, 38rem);
+  }
+  .answer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: min(100%, 38rem);
+  }
+  .answer .reply {
+    font-size: 14px;
+    line-height: 1.625;
+    color: color-mix(in srgb, var(--text) 90%, transparent);
+    > * {
+      margin: 0;
+    }
+    > * + * {
+      margin-top: 12px;
+    }
+    li > :where(p, ul, ol) {
+      margin-block: 4px;
+    }
+    :where(h1, h2, h3, h4) {
+      font-size: 1.1em;
+      font-weight: 600;
+    }
+    p {
+      white-space: pre-line;
+    }
+    :where(ul, ol) {
+      padding-left: 24px;
+    }
+    :where(a, code) {
+      color: var(--text);
+    }
+    :where(pre, code) {
+      font: 13px/1.5 var(--font-mono);
+    }
+    :not(pre) > code {
+      background: var(--input);
+      border-radius: var(--radius-sm);
+      padding-inline: 4px;
+    }
+    pre {
+      overflow-x: auto;
+      background: var(--bg);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    table {
+      display: block;
+      overflow-x: auto;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    :where(th, td) {
+      text-align: start;
+      padding: 6px 12px 6px 0;
+      border-bottom: 1px solid var(--input);
+    }
+  }
+  .error-message {
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 14px;
+    line-height: 1.625;
+  }
+  .error-message svg {
+    flex: none;
+    margin-top: 3px;
+  }
   .actions {
     display: flex;
     align-items: center;
-    gap: 2px;
-    margin: 6px 0 0 -5px;
+    gap: 8px;
+    height: var(--actions-h);
+    color: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
   .actions button {
     padding: 0;
-    width: 28px;
-    height: 28px;
-    @media (pointer: coarse) {
-      width: 36px;
-      height: 36px;
-    }
+    width: var(--actions-h);
+    height: var(--actions-h);
     border-radius: var(--radius-sm);
   }
   .user .actions {
     justify-content: flex-end;
-    margin: 2px 4px 0 0;
+    margin-right: 4px;
   }
-  .answer {
-    padding: 2px 4px;
-  }
-  .answer > p {
-    font-variant-numeric: tabular-nums;
+  .answer .actions {
+    margin-left: 4px;
   }
   @media (hover: hover) and (pointer: fine) {
-    .user:not(:hover, :focus-within) .actions button,
-    .answer:not(:hover, :focus-within) .actions button {
+    .user:not(:hover, :focus-within) .actions,
+    .answer:not(:hover, :focus-within) .actions {
       opacity: 0;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .actions button {
-      transition: opacity var(--motion-quick);
+    .actions {
+      transition: opacity 200ms;
+    }
+    .reply[data-enter] {
+      transition:
+        opacity var(--motion-enter),
+        transform var(--motion-enter);
+      @starting-style {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+    }
+    .answer + .answer .reply[data-enter] {
+      transition-delay: 50ms;
     }
   }
-  .pending [role='status'] {
+  .waiting {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-inline: 4px;
-    font-size: 14px;
-    color: var(--muted);
+    gap: 5px;
+    height: 26px;
+    padding-left: 4px;
   }
-  .muted a {
-    color: var(--text);
-    text-underline-offset: 3px;
+  .waiting span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pulse-wait 1.2s ease-in-out infinite;
+      &:nth-of-type(2) {
+        animation-delay: 140ms;
+      }
+      &:nth-of-type(3) {
+        animation-delay: 280ms;
+      }
+    }
+  }
+  @keyframes pulse-wait {
+    0%,
+    65%,
+    100% {
+      opacity: 0.34;
+    }
+    32% {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
   }
   &[data-empty='true'] > :last-child {
     margin-bottom: auto;
-  }
-  p {
-    margin: 0;
-    white-space: pre-wrap;
-  }
-  > p {
-    width: var(--chat-width);
-    margin: 8px auto 0;
   }
   .muted {
     color: var(--muted);
     font-size: 13px;
   }
-  .question {
-    width: fit-content;
-    max-width: 80%;
-    margin: 0 0 0 auto;
-    padding: 12px;
-    background: var(--message-surface);
-    border-radius: var(--radius-panel);
+  .muted a {
+    color: var(--text);
+    text-underline-offset: 3px;
   }
-  article,
-  .pending {
-    display: flow-root;
-    padding-bottom: 16px;
-  }
-  .user {
-    margin-bottom: 8px;
-  }
-  .pending .question {
-    margin-bottom: 24px;
-  }
-  .chart {
-    margin-top: 14px;
-    padding: 16px;
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px;
-    font-size: 13px;
-  }
-  .row span {
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .bar {
-    height: 5px;
-    border-radius: 4px;
-    overflow: hidden;
-    margin: 6px 0 12px;
-    background: var(--subtle);
-  }
-  .bar:last-child {
-    margin-bottom: 0;
-  }
-  .bar div {
-    border-radius: inherit;
-    height: 100%;
-    background: var(--muted);
-  }
-  .bar[data-signed='true'] {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .bar[data-signed='true'] div {
-    grid-column: 2;
-  }
-  .bar[data-signed='true'] div[data-negative='true'] {
-    background: var(--danger);
-    grid-column: 1;
-    justify-self: end;
-  }
-  [role='alert'] {
+  .actions [role='alert'] {
     color: var(--danger);
-    font-size: 14px;
   }
 `;
+
+function Timestamp({ at }: { at?: number }) {
+  if (!at) return null;
+  const date = new Date(at);
+  return (
+    <time className="stamp" title={date.toLocaleString('ru-RU')}>
+      {date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+    </time>
+  );
+}
 
 function CopyMessage({ text, label }: { text: string; label: string }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -250,71 +334,251 @@ function CopyMessage({ text, label }: { text: string; label: string }) {
   );
 }
 
-export function AgentChat({ shopId }: { shopId: string }) {
-  const { chat, ask } = useAgent(shopId);
-  const [draft, setDraft] = useState('');
-  function changeDraft(value: string) {
-    if (ask.isError) ask.reset();
-    setDraft(value);
-  }
-  function send(question: string) {
-    pinned.current = true;
-    setDraft('');
-    ask.mutate(question.trim(), { onError: () => setDraft(question) });
-  }
+function UserMessage({
+  id,
+  question,
+  createdAt,
+}: {
+  id?: string;
+  question: string;
+  createdAt?: number;
+}) {
+  return (
+    <div className="user" id={id}>
+      <p className="bubble question">{question}</p>
+      <div className="actions">
+        <Timestamp at={createdAt} />
+        <CopyMessage text={question} label="Копировать вопрос" />
+      </div>
+    </div>
+  );
+}
+
+function AssistantMessage({
+  text,
+  at,
+  entered,
+  interrupted,
+}: {
+  text: string;
+  at?: number;
+  entered: boolean;
+  interrupted?: boolean;
+}) {
+  if (!text && !interrupted) return null;
+  return (
+    <div className="answer">
+      {text && (
+        <div className="reply" data-enter={entered ? '' : undefined}>
+          <Markdown skipHtml disallowedElements={['img']} remarkPlugins={[remarkGfm]}>
+            {text}
+          </Markdown>
+        </div>
+      )}
+      {interrupted && <p className="muted">Ответ остановлен</p>}
+      {text && (
+        <div className="actions">
+          <CopyMessage label="Копировать сообщение" text={text} />
+          <Timestamp at={at} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const MessageRow = React.memo(function MessageRow({
+  turn,
+  entered,
+}: {
+  turn: Turn;
+  entered: boolean;
+}) {
+  const completedAt = turn.createdAt ? turn.createdAt + (turn.durationMs ?? 0) : undefined;
+  return (
+    <article>
+      <UserMessage id={`turn-${turn.id}`} question={turn.question} createdAt={turn.createdAt} />
+      {turn.preamble && (
+        <AssistantMessage text={turn.preamble} at={completedAt} entered={entered} />
+      )}
+      <AssistantMessage
+        text={turn.answer}
+        at={completedAt}
+        entered={entered}
+        interrupted={turn.interrupted}
+      />
+    </article>
+  );
+});
+
+type Attempt = { question: string; createdAt: number; error: string | null };
+
+function AttemptRow({ attempt }: { attempt: Attempt }) {
+  return (
+    <article>
+      <UserMessage question={attempt.question} createdAt={attempt.createdAt} />
+      {attempt.error ? (
+        <div className="reply error-message" role="alert" data-enter="">
+          <WarningCircle size={16} weight="fill" aria-hidden="true" />
+          <span>{attempt.error}</span>
+        </div>
+      ) : (
+        <div className="waiting" role="status" aria-label="Готовлю ответ">
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
+    </article>
+  );
+}
+
+type View = { top: number; atBottom: boolean };
+const views = new Map<string, View>();
+
+function Timeline({
+  shopId,
+  turns,
+  attempt,
+  enteredId,
+}: {
+  shopId: string;
+  turns: Turn[];
+  attempt: Attempt | null;
+  enteredId: number | null;
+}) {
   const thread = useRef<HTMLDivElement>(null);
-  const composer = useRef<HTMLDivElement>(null);
-  const pinned = useRef(true);
-  const [atBottom, setAtBottom] = useState(true);
+  const [view] = useState<View>(() => views.get(shopId) ?? { top: 0, atBottom: true });
+
+  const [atBottom, setAtBottom] = useState(view.atBottom);
   const [visible, setVisible] = useState({ first: 0, last: 0, current: 0 });
-  const turns = chat.data?.turns;
+  const pendingAt = useRef<number | null>(null);
+  const pendingSince = attempt?.createdAt ?? null;
   useLayoutEffect(() => {
     const viewport = thread.current;
-    const history = viewport?.parentElement;
-    if (!viewport || !history) return undefined;
-    const articles = Array.from(viewport.querySelectorAll('article'));
-    const questions = Array.from(viewport.querySelectorAll<HTMLElement>('article .question'));
+    if (!viewport) return undefined;
+    const items = viewport.querySelectorAll('article');
     const update = () => {
-      const remaining = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
-      pinned.current = remaining < 24;
-      setAtBottom(pinned.current);
-      const top = viewport.scrollTop;
-      const bottom = top + history.clientHeight;
-      const first = articles.findIndex((article) => article.offsetTop + article.offsetHeight > top);
-      const after = articles.findIndex((article) => article.offsetTop >= bottom);
-      const last = (after < 0 ? articles.length : after) - 1;
-      const question = questions.findIndex(
-        (node) => node.offsetTop + node.offsetHeight > top + 25 && node.offsetTop < bottom,
-      );
-      const current = question < 0 ? first : question;
-      setVisible((previous) =>
-        previous.first === first && previous.last === last && previous.current === current
-          ? previous
+      const top = viewport.getBoundingClientRect().top;
+      const bottom = top + viewport.clientHeight;
+      view.top = viewport.scrollTop;
+      view.atBottom = viewport.scrollHeight - viewport.clientHeight - view.top <= 2;
+      setAtBottom(view.atBottom);
+      let first = 0,
+        last = 0;
+      for (const [index, item] of items.entries()) {
+        const rect = item.getBoundingClientRect();
+        if (rect.top >= bottom) break;
+        if (rect.bottom <= top) first = index + 1;
+        last = index;
+      }
+      const current =
+        (items[first]?.getBoundingClientRect().top ?? top) < top - 24 && first < last
+          ? first + 1
+          : first;
+      setVisible((old) =>
+        old.first === first && old.last === last && old.current === current
+          ? old
           : { first, last, current },
       );
     };
-    const panel = composer.current;
     const resize = () => {
-      const overlap = panel ? `calc(${panel.offsetHeight}px + var(--chat-bottom))` : '0px';
-      history.style.setProperty('--overlap', overlap);
-      if (pinned.current) viewport.scrollTop = viewport.scrollHeight;
+      if (view.atBottom) viewport.scrollTop = viewport.scrollHeight;
       update();
     };
+    if (pendingSince !== null && pendingAt.current !== pendingSince) view.atBottom = true;
+    pendingAt.current = pendingSince;
+    if (!view.atBottom) viewport.scrollTop = view.top;
     resize();
     const observer = new ResizeObserver(resize);
-    observer.observe(history);
-    if (panel) observer.observe(panel);
+    observer.observe(viewport);
     if (viewport.firstElementChild) observer.observe(viewport.firstElementChild);
     viewport.addEventListener('scroll', update);
     return () => {
       observer.disconnect();
       viewport.removeEventListener('scroll', update);
+      views.set(shopId, view);
     };
-  }, [turns, ask.isPending, chat.data?.aiEnabled]);
+  }, [view, shopId, turns.length, pendingSince]);
+
+  return (
+    <div className="history">
+      <div className="thread" role="log" aria-label="История диалога" tabIndex={0} ref={thread}>
+        <div className="messages">
+          {turns.map((turn) => (
+            <MessageRow key={turn.id} turn={turn} entered={turn.id === enteredId} />
+          ))}
+          {attempt && <AttemptRow attempt={attempt} />}
+        </div>
+      </div>
+      {turns.length > 1 && (
+        <TurnRail
+          turns={turns}
+          visible={visible}
+          atBottom={atBottom}
+          onSelect={(id) => {
+            const viewport = thread.current;
+            const target = viewport?.querySelector<HTMLElement>(`#turn-${id}`);
+            if (viewport && target)
+              viewport.scrollTop +=
+                target.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 24;
+          }}
+        />
+      )}
+      {!atBottom && (
+        <Button
+          className="latest"
+          variant="secondary"
+          onPointerDown={(event) => event.preventDefault()}
+          title="К последнему сообщению"
+          aria-label="К последнему сообщению"
+          onClick={() => {
+            const viewport = thread.current;
+            if (viewport) viewport.scrollTop = viewport.scrollHeight;
+          }}
+        >
+          <CaretDown size={14} weight="bold" /> В конец
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function AgentChat({ shopId }: { shopId: string }) {
+  const { chat, ask, stop } = useAgent(shopId);
+  const [draft, setDraft] = useState('');
+  const composer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const panel = composer.current;
+    const root = panel?.closest<HTMLElement>('[data-slot="agent-chat"]');
+    if (!panel || !root) return undefined;
+    const resize = () => {
+      root.style.setProperty('--overlap', `calc(${panel.offsetHeight}px + var(--chat-bottom))`);
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--overlap');
+    };
+  }, [chat.data?.aiEnabled]);
+  function send(question: string) {
+    setDraft('');
+    ask.mutate(question.trim(), { onError: () => setDraft(question) });
+  }
   if (chat.isPending) return <p>Загружаем диалог…</p>;
   if (chat.isError)
     return <Button onClick={() => void chat.refetch()}>Повторить загрузку диалога</Button>;
-  const empty = !turns?.length && !ask.isPending;
+  const turns = chat.data.turns;
+  const attempt =
+    ask.isPending || (ask.isError && ask.error.name !== 'AbortError')
+      ? {
+          question: ask.variables,
+          createdAt: ask.submittedAt,
+          error: ask.error?.message ?? null,
+        }
+      : null;
+  const empty = !turns.length && !attempt;
   return (
     <Chat aria-label="AI-аналитик" data-slot="agent-chat" data-empty={empty}>
       {empty ? (
@@ -322,96 +586,22 @@ export function AgentChat({ shopId }: { shopId: string }) {
           <h1>{chat.data.aiEnabled ? 'Что разберём сегодня?' : 'Данные магазина'}</h1>
         </div>
       ) : (
-        <div className="history">
-          <div className="thread" role="log" aria-label="История диалога" tabIndex={0} ref={thread}>
-            <div className="messages">
-              {turns?.map((turn) => {
-                const max = Math.max(1, ...turn.rows.map((row) => Math.abs(row.kopecks)));
-                const signed = turn.rows.some((row) => row.kopecks < 0);
-                return (
-                  <article key={turn.id} id={`turn-${turn.id}`}>
-                    <div className="user">
-                      <p className="question">{turn.question}</p>
-                      <div className="actions">
-                        <CopyMessage text={turn.question} label="Копировать вопрос" />
-                      </div>
-                    </div>
-                    <div className="answer">
-                      <p>{turn.answer}</p>
-                      {turn.rows.length > 0 && (
-                        <Card className="chart" aria-label="Разбивка по суммам">
-                          {turn.rows.map((row) => (
-                            <React.Fragment key={row.label}>
-                              <div className="row">
-                                {row.label}
-                                <span>{formatRubExact(row.kopecks)}</span>
-                              </div>
-                              <div className="bar" data-signed={signed} aria-hidden="true">
-                                <div
-                                  data-negative={row.kopecks < 0}
-                                  style={{ width: `${(Math.abs(row.kopecks) / max) * 100}%` }}
-                                />
-                              </div>
-                            </React.Fragment>
-                          ))}
-                        </Card>
-                      )}
-                      <div className="actions">
-                        <CopyMessage
-                          label="Копировать ответ"
-                          text={[
-                            turn.answer,
-                            ...turn.rows.map(
-                              (row) => `${row.label} — ${formatRubExact(row.kopecks)}`,
-                            ),
-                          ].join('\n')}
-                        />
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-              {ask.isPending && (
-                <div className="pending">
-                  <p className="question">{ask.variables}</p>
-                  <p role="status">Проверяю отчёты…</p>
-                </div>
-              )}
-            </div>
-          </div>
-          {turns && turns.length > 1 && (
-            <TurnRail
-              turns={turns}
-              visible={visible}
-              atBottom={atBottom}
-              onSelect={(id) => {
-                const viewport = thread.current;
-                const target = viewport?.querySelector<HTMLElement>(`#turn-${id}`);
-                if (viewport && target) viewport.scrollTop = target.offsetTop - 24;
-              }}
-            />
-          )}
-          {!atBottom && (
-            <Button
-              className="latest"
-              variant="secondary"
-              onPointerDown={(event) => event.preventDefault()}
-              title="К последнему сообщению"
-              aria-label="К последнему сообщению"
-              onClick={() => {
-                const viewport = thread.current;
-                if (viewport) viewport.scrollTop = viewport.scrollHeight;
-              }}
-            >
-              <CaretDown size={14} weight="bold" /> В конец
-            </Button>
-          )}
-        </div>
+        <Timeline
+          shopId={shopId}
+          turns={turns}
+          attempt={attempt}
+          enteredId={ask.data?.id ?? null}
+        />
       )}
       {chat.data.aiEnabled ? (
         <div className="composer" ref={composer}>
-          {ask.isError && <p role="alert">{ask.error.message}</p>}
-          <PromptInput pending={ask.isPending} draft={draft} onChange={changeDraft} onSend={send} />
+          <PromptInput
+            onStop={ask.isPending ? stop : undefined}
+            pending={ask.isPending}
+            draft={draft}
+            onChange={setDraft}
+            onSend={send}
+          />
         </div>
       ) : (
         <p className="muted">

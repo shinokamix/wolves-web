@@ -1140,12 +1140,12 @@ export interface paths {
                         "application/json": {
                             turns: {
                                 id: number;
+                                interrupted?: boolean;
+                                createdAt?: number;
                                 question: string;
+                                preamble?: string;
                                 answer: string;
-                                rows: {
-                                    label: string;
-                                    kopecks: number;
-                                }[];
+                                durationMs?: number;
                             }[];
                             aiEnabled: boolean;
                         };
@@ -1177,12 +1177,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: number;
+                            interrupted?: boolean;
+                            createdAt?: number;
                             question: string;
+                            preamble?: string;
                             answer: string;
-                            rows: {
-                                label: string;
-                                kopecks: number;
-                            }[];
+                            durationMs?: number;
                         };
                     };
                 };

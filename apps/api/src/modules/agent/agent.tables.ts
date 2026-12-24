@@ -24,10 +24,7 @@ export const turns = pgTable(
     shopId: text('shop_id')
       .notNull()
       .references(() => shops.id, { onDelete: 'cascade' }),
-    // Existing turns use this column to distinguish stored series from visible charts.
-    context: jsonb('plan')
-      .$type<{ sources?: Record<string, string[]>; visualization?: string }>()
-      .notNull(),
+    context: jsonb('plan').$type<{ sources?: Record<string, string[]> }>().notNull(),
     data: jsonb('data').$type<Omit<Turn, 'id'>>().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

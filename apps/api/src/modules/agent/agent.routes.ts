@@ -26,9 +26,16 @@ async function reserveRequest(db: AppDb, shopId: string) {
   if (!reserved) throw new HttpError(429, 'Слишком много вопросов. Попробуйте через минуту.');
 }
 
-function displayTurn({ id, context, data }: typeof turns.$inferSelect): Turn {
-  const { question, answer, rows } = data;
-  return { id, question, answer, rows: context.visualization === 'none' ? [] : rows };
+function displayTurn({ id, data, createdAt }: typeof turns.$inferSelect): Turn {
+  return {
+    id,
+    interrupted: data.interrupted,
+    createdAt: data.createdAt ?? createdAt.getTime() - (data.durationMs ?? 0),
+    question: data.question,
+    preamble: data.preamble,
+    answer: data.answer,
+    durationMs: data.durationMs,
+  };
 }
 
 const historyRoute = createRoute({
@@ -64,7 +71,12 @@ const askRoute = createRoute({
     },
   },
   responses: {
-    200: { description: 'Saved answer', content: { 'application/json': { schema: turnSchema } } },
+    200: {
+      description: 'Saved answer',
+      content: {
+        'application/json': { schema: turnSchema },
+      },
+    },
     400: failure,
     429: failure,
     503: failure,
@@ -111,6 +123,7 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
         .where(
           and(
             byShop,
+            sql`(${turns.data}->>'interrupted') is distinct from 'true'`,
             term
               ? sql`strpos(lower((${turns.data}->>'question') || ' ' || (${turns.data}->>'answer')), lower(${term})) > 0`
               : undefined,
@@ -118,12 +131,16 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
         )
         .orderBy(desc(turns.id))
         .limit(term ? 4 : 8);
-    const { answer, rows, memory, sources } = await analyst({
+    const createdAt = Date.now();
+    const signal = context.req.raw.signal;
+    const { answer, memory, preamble, durationMs } = await analyst({
       question,
       history,
       memory: previous,
+      signal,
       analytics: createAnalytics(db, shop.id),
     }).catch((error: unknown) => {
+      if (signal.aborted) throw new HttpError(503, 'Запрос отменён.');
       const reason = error instanceof AnalystError ? error.reason : 'unexpected';
       console.error('Analyst failed:', reason);
       if (reason === 'rate_limit')
@@ -131,14 +148,12 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
       if (reason === 'timeout')
         throw new HttpError(503, 'GigaChat не ответил вовремя. Попробуйте ещё раз.');
       if (reason === 'format')
-        throw new HttpError(
-          503,
-          'Не удалось проверить ответ AI. Попробуйте переформулировать вопрос.',
-        );
+        throw new HttpError(503, 'Модель не завершила ответ. Попробуйте ещё раз.');
       if (reason === 'provider')
         throw new HttpError(503, 'GigaChat сейчас недоступен. Попробуйте позже.');
       throw new HttpError(503, 'Не удалось получить ответ AI. Повторите запрос.');
     });
+    if (signal.aborted) throw new HttpError(503, 'Запрос отменён.');
     const [saved] = await db.transaction(async (tx) => {
       if (memory !== previous) {
         const updated = await tx
@@ -155,7 +170,11 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
       }
       return tx
         .insert(turns)
-        .values({ shopId: shop.id, context: { sources }, data: { question, answer, rows } })
+        .values({
+          shopId: shop.id,
+          context: {},
+          data: { question, answer, preamble, durationMs, createdAt },
+        })
         .returning();
     });
     if (!saved) throw new Error('Failed to save answer');

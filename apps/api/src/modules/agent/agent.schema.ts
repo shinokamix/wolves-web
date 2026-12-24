@@ -2,9 +2,12 @@ import { z } from '@hono/zod-openapi';
 
 export const turnSchema = z.object({
   id: z.number(),
+  interrupted: z.boolean().optional(),
+  createdAt: z.number().optional(),
   question: z.string(),
+  preamble: z.string().optional(),
   answer: z.string(),
-  rows: z.array(z.object({ label: z.string(), kopecks: z.number().int() })),
+  durationMs: z.number().optional(),
 });
 
 export type Turn = z.infer<typeof turnSchema>;

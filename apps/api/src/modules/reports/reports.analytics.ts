@@ -17,7 +17,9 @@ const date = z.string().refine((value) => z.iso.date().safeParse(value).success)
 const period = {
   period: z
     .enum(['latest', 'previous', 'all', 'range'])
-    .describe('Последний, предпоследний, все или полностью входящие в диапазон отчёты.'),
+    .describe(
+      'Основной период: latest — последний отчёт, previous — предпоследний, all — все, range — целиком в диапазоне.',
+    ),
   from: date.optional().describe('Начало периода YYYY-MM-DD для range.'),
   to: date.optional().describe('Конец периода YYYY-MM-DD для range.'),
 };
@@ -64,7 +66,12 @@ export const metricsQuery = z.object({
     .describe(
       'Метрика сортировки. По умолчанию для товаров и операций используется первая метрика.',
     ),
-  orderField: valueField.optional(),
+  orderField: z
+    .enum([...valueField.options, 'absoluteDelta'])
+    .optional()
+    .describe(
+      'absoluteDelta — наибольший вклад в изменение по модулю. delta — подписанное изменение.',
+    ),
   direction: z.enum(['asc', 'desc']).optional(),
   limit: z.int().min(1).max(30).optional(),
   offset: z
@@ -198,7 +205,7 @@ function add(sum: Amounts, values: Amounts, keys: Metric[]) {
 
 function selectRows(rows: Row[], keys: Metric[], q: Query) {
   const filters = (q.filters ?? []).map((f) => ({ ...f, kopecks: Math.round(f.value * 100) }));
-  const orderField = q.orderField ?? 'current';
+  const orderField = q.orderField === 'absoluteDelta' ? 'delta' : (q.orderField ?? 'current');
   for (const row of rows) {
     for (const key of keys) {
       row.current[key] ??= 0;
@@ -225,8 +232,12 @@ function selectRows(rows: Row[], keys: Metric[], q: Query) {
     (q.groupBy === 'article' || q.groupBy === 'operation' || q.direction || q.orderField
       ? q.metrics[0]
       : undefined);
+  function sortValue(row: Row) {
+    const value = order ? (row[orderField]?.[order] ?? 0) : 0;
+    return q.orderField === 'absoluteDelta' ? Math.abs(value) : value;
+  }
   matched.sort((a, b) => {
-    const diff = order ? (a[orderField]?.[order] ?? 0) - (b[orderField]?.[order] ?? 0) : 0;
+    const diff = sortValue(a) - sortValue(b);
     return diff * (q.direction === 'asc' ? 1 : -1) || a.label.localeCompare(b.label, 'ru');
   });
 

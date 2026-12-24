@@ -32,7 +32,6 @@ export const Dashboard = styled.div`
   .periods,
   .section-head,
   footer,
-  .readout,
   li {
     display: flex;
     align-items: center;
@@ -105,17 +104,6 @@ export const Dashboard = styled.div`
   footer b {
     color: var(--text);
     font-weight: 500;
-  }
-  .readout {
-    justify-content: center;
-    font-size: 12px;
-    min-height: 28px;
-    margin-top: 8px;
-  }
-  .readout button {
-    width: 26px;
-    height: 26px;
-    padding: 0;
   }
   .breakdown {
     margin-top: 16px;

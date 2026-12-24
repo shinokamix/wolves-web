@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { X } from '@phosphor-icons/react';
-import { Button, Card } from '@/shared/ui';
-import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
+import { Card } from '@/shared/ui';
+import { formatRub, formatRubExact } from '@/shared/lib/format';
 import type { Overview } from '../api/use-analytics';
 import { metrics, type Metric, type ReportTotals } from '../model/overview';
 import { OverviewTrend } from './overview-trend';
@@ -44,14 +43,6 @@ export function OverviewMetrics({ current }: { current: Overview['current'] }) {
           </Card>
         ))}
       </div>
-      {active && (
-        <div className="readout caption">
-          {formatDateRange(active.start, active.end)} · показатели за день
-          <Button variant="ghost" aria-label="Сбросить выбор дня" onClick={() => setDay(null)}>
-            <X size={14} />
-          </Button>
-        </div>
-      )}
       {totals.unclassifiedCount > 0 && (
         <p className="caption">Нераспознанные начисления не включены в выплату.</p>
       )}

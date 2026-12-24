@@ -50,6 +50,7 @@ function createChart(
           data: trend.map(({ totals }) => (totals[metric] ?? 0) / (orders ? 1 : 100)),
           borderColor: ink,
           borderWidth: bars ? 0 : 2,
+          clip: bars ? 0 : false,
           borderJoinStyle: 'round',
           borderRadius: 4,
           maxBarThickness: 44,

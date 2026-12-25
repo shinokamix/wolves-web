@@ -1,3 +1,4 @@
+import { readAccounting } from '../analytics/index.js';
 import { createRoute, z } from '@hono/zod-openapi';
 import { stream } from 'hono/streaming';
 import type { AppDb } from '../../core/db.js';
@@ -44,6 +45,7 @@ const askRoute = createRoute({
           schema: z.object({
             question: z.string().trim().min(1).max(800),
             charts: z.boolean().optional(),
+            tax: z.literal(true).optional(),
           }),
         },
       },
@@ -80,13 +82,14 @@ export function createAgentRoutes(getDb: () => AppDb, analyst: ReturnType<typeof
     if (!shop) throw new HttpError(400, 'Подключите Wildberries в настройках.');
     const signal = context.req.raw.signal;
     const wb = requireWbClient(shop, context.req.raw);
-    const { question, charts: chartsEnabled } = context.req.valid('json');
+    const { question, charts: chartsEnabled, tax } = context.req.valid('json');
     const { history, previous } = await loadHistory(db, shop.id);
     const createdAt = Date.now();
     const run = async (onStatus?: (message: string) => Promise<void>) => {
       const { answer, memory, charts, durationMs } = await analyst({
         question,
         chartsEnabled,
+        accounting: tax ? await readAccounting(db, shop.id) : undefined,
         onStatus,
         history,
         memory: previous,

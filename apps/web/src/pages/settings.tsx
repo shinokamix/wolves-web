@@ -1,3 +1,5 @@
+import { TaxPreferences } from '@/features/analytics';
+import { isFeatureEnabled } from '@/shared/config';
 import React from 'react';
 import styled from '@emotion/styled';
 import { useQueryClient } from '@tanstack/react-query';
@@ -98,6 +100,9 @@ export default function SettingsPage() {
         <LoadError error={shopQuery.error} retry={() => void shopQuery.refetch()} />
       ) : (
         <WbConnection shop={shopQuery.data} />
+      )}
+      {isFeatureEnabled('tax-accounting') && shopQuery.data && (
+        <TaxPreferences key={shopQuery.data.id} shopId={shopQuery.data.id} />
       )}
     </Layout>
   );

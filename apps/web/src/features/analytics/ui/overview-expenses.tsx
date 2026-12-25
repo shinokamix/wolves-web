@@ -182,6 +182,14 @@ export function OverviewExpenses({
         })}
         {expenses.length === 0 && <p className="caption">Нет удержаний</p>}
       </div>
+      {totals.tax !== undefined && (
+        <div className="expense">
+          <div className="expense-top">
+            <span>Налог вне удержаний WB</span>
+            <strong>{totals.tax === null ? '—' : formatRubExact(totals.tax)}</strong>
+          </div>
+        </div>
+      )}
     </ExpensePanel>
   );
 }

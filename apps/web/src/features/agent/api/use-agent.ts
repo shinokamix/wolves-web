@@ -115,9 +115,13 @@ export function useAgent(shopId: string) {
       window.addEventListener('offline', disconnect);
       try {
         const { data } = await api.POST('/api/agent', {
-          body: { question, charts: isFeatureEnabled('ai-agent-charts') },
+          body: {
+            question,
+            tax: isFeatureEnabled('tax-accounting') ? (true as const) : undefined,
+            charts: isFeatureEnabled('ai-agent-charts'),
+          },
           headers: { Accept: 'text/x-ndjson' },
-          parseAs: 'stream',
+          parseAs: 'stream' as const,
           signal: controller.signal,
         });
         if (!data) throw new Error('Не удалось отправить вопрос. Попробуйте ещё раз.');

@@ -2,6 +2,7 @@ import { tool } from 'langchain';
 import { z } from 'zod';
 import {
   metric,
+  type TaxSettings,
   metricsQuery,
   operationsQuery,
   type createAnalytics,
@@ -18,6 +19,21 @@ function amounts(data?: Record<string, number>) {
   return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value / 100]));
 }
 
+function netAmounts({
+  tax,
+  profit,
+  margin,
+}: {
+  tax?: number | null;
+  profit?: number | null;
+  margin?: number | null;
+}) {
+  return {
+    tax: tax == null ? null : tax / 100,
+    profit: profit == null ? null : profit / 100,
+    margin,
+  };
+}
 const range = z.object({ from: z.iso.date(), to: z.iso.date() });
 const values = z.partialRecord(metric, z.number());
 const summary = z.object({
@@ -70,14 +86,33 @@ const operationsResult = z.object({
     )
     .max(20),
 });
-export function analyticsTools(analytics: Analytics, source?: ChartSource, chartPeriod?: Period) {
+export function analyticsTools(
+  analytics: Analytics,
+  source?: ChartSource,
+  chartPeriod?: Period,
+  settings?: TaxSettings,
+) {
   return [
     tool(
-      async ({ period }) => {
-        const { current, expenses, hasData } = await analytics.overview(period ?? '30d');
+      async ({ period, article }) => {
+        const selected = period ?? (settings ? '7d' : '30d');
+        if (settings && article) {
+          const { from, to, rows } = await analytics.products(selected);
+          const row = rows.find((item) => item.article === article);
+          return JSON.stringify({
+            unit: 'RUB',
+            from,
+            to,
+            article,
+            settings,
+            hasData: !!row,
+            ...(row && netAmounts(row)),
+          });
+        }
+        const { current, expenses, hasData } = await analytics.overview(selected);
         const { sales, payout, withheld, unclassifiedCount } = current.totals;
-        return JSON.stringify(
-          overviewResult.parse({
+        return JSON.stringify({
+          ...overviewResult.parse({
             unit: 'RUB',
             hasData,
             current: {
@@ -88,13 +123,18 @@ export function analyticsTools(analytics: Analytics, source?: ChartSource, chart
             },
             expenses: amounts(expenses),
           }),
-        );
+          ...(settings && { settings, ...netAmounts(current.totals) }),
+        });
       },
       {
         name: 'get_overview',
-        description:
-          'Обзор магазина и структура расходов за завершённые дни, по умолчанию 30 дней.',
-        schema: z.object({ period: periodSchema.optional() }),
+        description: settings
+          ? 'Налог, чистая прибыль и маржа магазина или артикула, по умолчанию 7 дней.'
+          : 'Обзор магазина и структура расходов за завершённые дни, по умолчанию 30 дней.',
+        schema: z.object({
+          period: periodSchema.optional(),
+          ...(settings ? { article: z.string().trim().min(1).optional() } : {}),
+        }),
       },
     ),
     tool(

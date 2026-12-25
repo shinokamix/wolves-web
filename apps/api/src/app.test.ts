@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createApp, type AppDeps } from './app.js';
 import { shops } from './modules/shops/shops.tables.js';
 import { turns, memories, requestLimits } from './modules/agent/agent.tables.js';
-import { productCosts } from './modules/analytics/products.tables.js';
+import { productCosts, shopTaxes } from './modules/analytics/products.tables.js';
 import { encryptToken } from './modules/wb/index.js';
 
 const stream = vi.hoisted(() => vi.fn());
@@ -49,6 +49,7 @@ function application({
   shopRows = [shop],
   history = [],
   costs = [],
+  taxes = [],
   conflict = false,
   limited = false,
 }: {
@@ -56,6 +57,7 @@ function application({
   shopRows?: unknown[];
   history?: unknown[];
   costs?: unknown[];
+  taxes?: unknown[];
   conflict?: boolean;
   limited?: boolean;
 } = {}) {
@@ -64,6 +66,7 @@ function application({
     [turns, history],
     [memories, []],
     [productCosts, costs],
+    [shopTaxes, taxes],
   ]);
   const db = {
     select: () => ({
@@ -204,6 +207,7 @@ function report() {
   return application({
     shopRows: [{ ...shop, wbTokenEncrypted: encryptToken('fixture', 's1', false) }],
     costs: [{ article: 'A', unitCost: 5000 }],
+    taxes: [{ shopId: 's1', settings: { mode: 'income', rate: 6, vat: 5 } }],
   });
 }
 
@@ -314,3 +318,60 @@ it.each([
     expect(await response.json()).toMatchObject({ error: expect.stringContaining(reason) });
   },
 );
+
+it('keeps existing overview and article contracts without the tax opt-in even with saved settings', async () => {
+  const app = report();
+  const overview = await (await app.request('/api/analytics/overview?profit=true')).json();
+  expect(overview.current.totals).toEqual({
+    sales: 20000,
+    payout: 15025,
+    profit: 5025,
+    withheld: 4975,
+    returns: 0,
+    orders: null,
+    unclassifiedCount: 0,
+  });
+  const products = await (await app.request('/api/analytics/products')).json();
+  expect(products.rows).toEqual([
+    { article: 'A', quantity: 2, sales: 20000, expenses: 4975, payout: 15025 },
+  ]);
+});
+
+it('sends the displayed net values to the analyst for the shop and article', async () => {
+  const app = report();
+  const overview = await (await app.request('/api/analytics/overview?tax=true')).json();
+  const products = await (await app.request('/api/analytics/products?tax=true')).json();
+  // VAT 9.52 + income tax 11.43. 150.25 payout less 100 cost and 20.95 tax.
+  const expected = { tax: 2095, profit: 2930, margin: 14.65 };
+  expect(overview.current.totals).toMatchObject(expected);
+  expect(products.rows).toMatchObject([expected]);
+  completion({ function_call: { name: 'get_overview', arguments: {} } });
+  completion({ function_call: { name: 'get_overview', arguments: { article: 'A' } } });
+  completion({ content: 'Готово.' });
+  const response = await app.request('/api/agent', {
+    method: 'POST',
+    headers: json,
+    body: JSON.stringify({ question, tax: true }),
+  });
+  expect(response.status).toBe(200);
+  const messages = stream.mock.calls.at(-1)?.[0].messages;
+  const results = messages
+    .filter((m: { role: string }) => m.role === 'function')
+    .map((m: { content: string }) => JSON.parse(m.content));
+  const net = {
+    settings: { mode: 'income', rate: 6, vat: 5 },
+    tax: 20.95,
+    profit: 29.3,
+    margin: 14.65,
+  };
+  expect(results).toMatchObject([net, { ...net, article: 'A' }]);
+});
+
+it('rejects unsupported VAT rates before saving a shop preference', async () => {
+  const result = await application().request('/api/analytics/tax', {
+    method: 'PUT',
+    headers: json,
+    body: JSON.stringify({ mode: 'income', rate: 6, vat: 6 }),
+  });
+  expect(result.status).toBe(400);
+});

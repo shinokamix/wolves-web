@@ -140,3 +140,41 @@ it('withholds profit for missing purchase prices but accepts an explicit zero co
   costs.set('B', 0);
   expect((await analytics.overview('7d', costs)).current.totals.profit).toBe(30016);
 });
+
+it('nets returns before taxing the period instead of adding daily or article taxes', async () => {
+  vi.useFakeTimers({ now: new Date('2024-03-05T12:00:00Z') });
+  const analytics = createAnalytics(
+    {
+      getFinancialOperations: async () => [
+        sale,
+        {
+          ...sale,
+          rrdId: '102',
+          rrDate: '2024-03-02',
+          vendorCode: 'B',
+          sellerOperName: 'Возврат',
+          quantity: 1,
+          retailAmount: 100.05,
+          forPay: 80.04,
+        },
+      ],
+    },
+    {
+      settings: { mode: 'income', rate: 6, vat: 0 },
+      costs: new Map([
+        ['A', 5000],
+        ['B', 5000],
+      ]),
+    },
+  );
+  const { current } = await analytics.overview('7d');
+  expect(current.totals).toMatchObject({ sales: 10005, payout: 8004, tax: 600, profit: 2404 });
+  expect(current.trend.filter((day) => day.totals.sales)).toMatchObject([
+    { totals: { tax: 1201 } },
+    { totals: { tax: 0 } },
+  ]);
+  expect((await analytics.products('7d')).rows).toMatchObject([
+    { article: 'A', tax: 1201, profit: 4807 },
+    { article: 'B', tax: 0, profit: -3004, margin: null },
+  ]);
+});

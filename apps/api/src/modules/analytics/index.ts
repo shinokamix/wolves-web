@@ -1,5 +1,5 @@
-export { createAnalyticsRoutes } from './analytics.routes.js';
-export { createAnalytics, dates, today } from './analytics.service.js';
+export { createAnalyticsRoutes, readAccounting } from './analytics.routes.js';
+export { type Accounting, createAnalytics, dates, today } from './analytics.service.js';
 export {
   metric,
   metricsQuery,
@@ -8,3 +8,4 @@ export {
   periodSchema,
   ExpenseBreakdownSchema,
 } from './analytics.schema.js';
+export type { TaxSettings } from './tax.js';

@@ -17,7 +17,12 @@ export type ExpenseCategory = z.infer<typeof ExpenseCategorySchema>;
 
 export const periodSchema = z.enum(['7d', '30d', '90d', '180d']);
 const money = z.number().int();
+const netFields = {
+  tax: money.nullable().optional(),
+  margin: z.number().nullable().optional(),
+};
 const totals = z.object({
+  ...netFields,
   profit: money.nullable(),
   sales: money,
   payout: money,
@@ -151,6 +156,8 @@ export const operationsQuery = z.object({
 });
 
 export const productSchema = z.object({
+  ...netFields,
+  profit: money.nullable().optional(),
   article: z.string(),
   quantity: z.int(),
   sales: money,

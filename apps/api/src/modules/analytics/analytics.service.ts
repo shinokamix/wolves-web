@@ -1,3 +1,4 @@
+import { netResult, type TaxSettings } from './tax.js';
 import { z } from 'zod';
 import { HttpError } from '../../core/http.js';
 import type { WbClient, Period } from '../wb/index.js';
@@ -113,7 +114,8 @@ function preceding({ from, to }: Period) {
 
 type Operation = ReturnType<typeof operation>;
 type Costs = ReadonlyMap<string, number>;
-function totals(rows: Operation[], orders: number | null, costs?: Costs) {
+export type Accounting = { settings: TaxSettings; costs: Costs };
+function totals(rows: Operation[], orders: number | null, costs?: Costs, settings?: TaxSettings) {
   let cost: number | null = costs ? 0 : null;
   let sales = 0,
     payout = 0,
@@ -133,14 +135,22 @@ function totals(rows: Operation[], orders: number | null, costs?: Costs) {
   return {
     sales,
     payout,
-    profit: cost === null ? null : payout - cost,
+    ...(settings
+      ? netResult(sales, payout, cost, settings)
+      : { profit: cost === null ? null : payout - cost }),
     withheld,
     returns,
     orders,
     unclassifiedCount,
   };
 }
-function summary(range: Period, rows: Operation[], orders?: Record<string, number>, costs?: Costs) {
+function summary(
+  range: Period,
+  rows: Operation[],
+  orders?: Record<string, number>,
+  costs?: Costs,
+  settings?: TaxSettings,
+) {
   const daily = new Map<string, Operation[]>();
   for (let date = range.from; date <= range.to; date = shift(date, 1)) daily.set(date, []);
   for (const row of rows) daily.get(row.date)?.push(row);
@@ -151,16 +161,17 @@ function summary(range: Period, rows: Operation[], orders?: Record<string, numbe
       rows,
       orders ? Object.values(orders).reduce((sum, count) => sum + count, 0) : null,
       costs,
+      settings,
     ),
     trend: Array.from(daily, ([date, items]) => ({
       start: date,
       end: date,
-      totals: totals(items, orders ? (orders[date] ?? 0) : null, costs),
+      totals: totals(items, orders ? (orders[date] ?? 0) : null, costs, settings),
     })),
   };
 }
 
-export function createAnalytics(wb: WbClient) {
+export function createAnalytics(wb: WbClient, accounting?: Accounting) {
   async function load(range: Period) {
     const rows = await wb.getFinancialOperations(range);
     return rows.map(operation).filter((row) => row.date >= range.from && row.date <= range.to);
@@ -172,7 +183,10 @@ export function createAnalytics(wb: WbClient) {
     const before = rows.filter((row) => row.date < range.from);
     return { current, before, previous: current.length && before.length ? previous : null };
   }
-  async function overview(period: z.infer<typeof periodSchema>, costs?: Costs) {
+  async function overview(
+    period: z.infer<typeof periodSchema>,
+    costs: Costs | undefined = accounting?.costs,
+  ) {
     const range = dates({ period });
     const [current, orders] = await Promise.all([load(range), wb.getOrders?.(range)]);
     const expenses = {
@@ -205,7 +219,7 @@ export function createAnalytics(wb: WbClient) {
       )
       .slice(0, 4);
     return {
-      current: summary(range, current, orders?.byDate, costs),
+      current: summary(range, current, orders?.byDate, costs, accounting?.settings),
       costCoverage: costs
         ? {
             total: articles.size,
@@ -305,15 +319,24 @@ export function createAnalytics(wb: WbClient) {
   async function products(period: z.infer<typeof periodSchema>) {
     const range = dates({ period });
     const groups = new Map<string, z.infer<typeof productSchema>>();
+    const sold = new Set<string>();
     for (const { article, quantity, amounts } of await load(range)) {
       if (!article) continue;
       const row = groups.get(article) ?? { article, quantity: 0, sales: 0, expenses: 0, payout: 0 };
+      if (accounting && quantity) sold.add(article);
       row.quantity += quantity;
       row.sales += amounts.sales;
       row.expenses += amounts.expenses;
       row.payout += amounts.payout;
       groups.set(article, row);
     }
+    if (accounting)
+      for (const row of groups.values()) {
+        const unitCost = accounting.costs.get(row.article);
+        const cost =
+          unitCost === undefined && sold.has(row.article) ? null : (unitCost ?? 0) * row.quantity;
+        Object.assign(row, netResult(row.sales, row.payout, cost, accounting.settings));
+      }
     return { ...range, rows: [...groups.values()] };
   }
   return { overview, details, query, operations, products };

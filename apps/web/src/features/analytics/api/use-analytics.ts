@@ -8,16 +8,21 @@ export type Overview = Endpoint['responses']['200']['content']['application/json
 export type Period = NonNullable<NonNullable<Endpoint['parameters']['query']>['period']>;
 export type ExpenseCategory = keyof Overview['expenses'];
 
+function taxOption() {
+  return isFeatureEnabled('tax-accounting') ? ('true' as const) : undefined;
+}
+
 export function useOverview(shopId: string, period: Period) {
+  const tax = taxOption();
   const profit = isFeatureEnabled('products') ? 'true' : undefined;
   return useQuery({
-    queryKey: ['overview', shopId, period, profit],
+    queryKey: ['overview', shopId, period, profit, tax],
     placeholderData: keepPreviousData,
     gcTime: 0,
     staleTime: 0,
     queryFn: async ({ signal }) => {
       const { data } = await api.GET('/api/analytics/overview', {
-        params: { query: { period, profit } },
+        params: { query: { period, profit, tax } },
         signal,
       });
       if (!data) throw new Error('Не удалось получить показатели');
@@ -52,13 +57,14 @@ export type Product =
   paths['/api/analytics/products']['get']['responses']['200']['content']['application/json']['rows'][number];
 
 export function useProducts(shopId: string, period: Period) {
+  const tax = taxOption();
   return useQuery({
-    queryKey: ['products', shopId, period],
+    queryKey: ['products', shopId, period, tax],
     placeholderData: keepPreviousData,
     gcTime: 0,
     queryFn: async ({ signal }) => {
       const { data } = await api.GET('/api/analytics/products', {
-        params: { query: { period } },
+        params: { query: { period, tax } },
         signal,
       });
       if (!data) throw new Error('Не удалось загрузить товары');
@@ -92,6 +98,7 @@ export function useSaveCost(shopId: string) {
     },
     onSuccess: async (cost) => {
       void client.invalidateQueries({ queryKey: ['overview', shopId] });
+      if (taxOption()) await client.invalidateQueries({ queryKey: ['products', shopId] });
       const queryKey = ['product-costs', shopId];
       await client.cancelQueries({ queryKey });
       client.setQueryData<Cost[]>(queryKey, (rows) =>

@@ -390,6 +390,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analytics/tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Shop tax settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            mode: "none" | "income" | "income-expenses";
+                            rate: number;
+                            vat: 0 | 5 | 7;
+                        };
+                    };
+                };
+                /** @description Request failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mode: "none" | "income" | "income-expenses";
+                        rate: number;
+                        vat: 0 | 5 | 7;
+                    };
+                };
+            };
+            responses: {
+                /** @description Shop tax settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            mode: "none" | "income" | "income-expenses";
+                            rate: number;
+                            vat: 0 | 5 | 7;
+                        };
+                    };
+                };
+                /** @description Request failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/analytics/overview": {
         parameters: {
             query?: never;
@@ -401,6 +498,7 @@ export interface paths {
             parameters: {
                 query?: {
                     period?: "7d" | "30d" | "90d" | "180d";
+                    tax?: "true";
                     profit?: "true";
                 };
                 header?: never;
@@ -420,6 +518,8 @@ export interface paths {
                                 start: string;
                                 end: string;
                                 totals: {
+                                    tax?: number | null;
+                                    margin?: number | null;
                                     profit: number | null;
                                     sales: number;
                                     payout: number;
@@ -432,6 +532,8 @@ export interface paths {
                                     start: string;
                                     end: string;
                                     totals: {
+                                        tax?: number | null;
+                                        margin?: number | null;
                                         profit: number | null;
                                         sales: number;
                                         payout: number;
@@ -561,6 +663,7 @@ export interface paths {
             parameters: {
                 query?: {
                     period?: "7d" | "30d" | "90d" | "180d";
+                    tax?: "true";
                 };
                 header?: never;
                 path?: never;
@@ -578,6 +681,9 @@ export interface paths {
                             from: string;
                             to: string;
                             rows: {
+                                tax?: number | null;
+                                margin?: number | null;
+                                profit?: number | null;
                                 article: string;
                                 quantity: number;
                                 sales: number;
@@ -771,6 +877,8 @@ export interface paths {
                     "application/json": {
                         question: string;
                         charts?: boolean;
+                        /** @enum {boolean} */
+                        tax?: true;
                     };
                 };
             };

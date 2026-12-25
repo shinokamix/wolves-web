@@ -1,3 +1,5 @@
+import { isFeatureEnabled } from '@/shared/config';
+import { formatMargin, formatRubExact } from '@/shared/lib/format';
 import React, { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Card, ChartCard } from '@/shared/ui';
@@ -26,7 +28,7 @@ export function OverviewMetrics({
       const orders = key === 'orders';
       const divisor = orders ? 1 : 100;
       return {
-        title: metrics[key],
+        title: key === 'profit' && totals.tax !== undefined ? 'Чистая прибыль' : metrics[key],
         type:
           key === 'sales' || key === 'payout' || key === 'profit'
             ? ('line' as const)
@@ -40,6 +42,7 @@ export function OverviewMetrics({
       };
     });
   }, [totals, trend, coverage]);
+  const selected = day === null ? totals : trend[day]?.totals;
   return (
     <div>
       <div className="tiles">
@@ -58,13 +61,15 @@ export function OverviewMetrics({
                     {coverage.filled} из {coverage.total}
                   </strong>
                 </p>
-                <Link
-                  aria-label="Заполнить себестоимость"
-                  to="/products"
-                  search={{ period, filter: 'missing' }}
-                >
-                  Заполнить →
-                </Link>
+                {isFeatureEnabled('products') && (
+                  <Link
+                    aria-label="Заполнить себестоимость"
+                    to="/products"
+                    search={{ period, filter: 'missing' }}
+                  >
+                    Заполнить →
+                  </Link>
+                )}
               </>
             )}
             {coverage.missingArticle && (
@@ -75,7 +80,14 @@ export function OverviewMetrics({
           </Card>
         )}
       </div>
-      {coverage && <p className="caption profit-note">Прибыль до налогов и прочих расходов.</p>}
+      {totals.tax !== undefined ? (
+        <p className="caption profit-note">
+          Чистая прибыль {selected?.profit == null ? '—' : formatRubExact(selected.profit)} · Маржа{' '}
+          {formatMargin(selected?.margin)}
+        </p>
+      ) : (
+        coverage && <p className="caption profit-note">Прибыль до налогов и прочих расходов.</p>
+      )}
       {totals.unclassifiedCount > 0 && (
         <p className="caption">Нераспознанные начисления не включены в выплату.</p>
       )}

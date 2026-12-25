@@ -13,7 +13,7 @@ afterAll(() => {
   transport.mockRestore();
 });
 vi.mock('@brojs/cli', () => ({
-  getFeatureValue: () => ({ value: true }),
+  getFeatureValue: (_app: string, name: string) => ({ value: name !== 'tax-accounting' }),
   getNavigationValue: () => '/wolves-web',
   getConfigValue: () => 'http://localhost',
 }));

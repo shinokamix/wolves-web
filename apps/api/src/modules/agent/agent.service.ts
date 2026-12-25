@@ -1,4 +1,4 @@
-import { createAnalytics, today } from '../analytics/index.js';
+import { createAnalytics, today, type Accounting } from '../analytics/index.js';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import { AIMessage, HumanMessage, isToolMessage, SystemMessage } from '@langchain/core/messages';
 import { createAgent, createMiddleware, tool } from 'langchain';
@@ -15,6 +15,7 @@ import type { Period, WbClient } from '../wb/index.js';
 
 type AnalystRequest = {
   wb: WbClient;
+  accounting?: Accounting;
   question: string;
   chartsEnabled?: boolean;
   onStatus?: (message: string) => Promise<void>;
@@ -47,6 +48,7 @@ export function createAnalyst() {
     history,
     memory,
     wb,
+    accounting,
     signal,
     chartsEnabled,
     onStatus,
@@ -103,9 +105,10 @@ export function createAnalyst() {
     const recent = await history();
     const tools: StructuredToolInterface[] = [
       ...analyticsTools(
-        createAnalytics(wb),
+        createAnalytics(wb, accounting),
         source,
         chartsEnabled ? recent[0]?.chartPeriod : undefined,
+        accounting?.settings,
       ),
       ...marketplaceTools(wb, source),
       searchHistory,
@@ -113,7 +116,11 @@ export function createAnalyst() {
     ];
     if (source) tools.push(chartTool(charts, source, wb));
     const prompt = [
-      'Сегодня по Москве ' + today() + '. ' + systemPrompt,
+      'Сегодня по Москве ' + today() + '. ' + systemPrompt(accounting ? 7 : 30),
+      accounting &&
+        'Управленческий расчёт по отчётам WB. Режимы none — без УСН, income — УСН Доходы, income-expenses — УСН Доходы минус расходы. Ставка УСН rate и НДС vat в процентах. Настройки: ' +
+          JSON.stringify(accounting.settings) +
+          '. Для налогов, чистой прибыли и маржи запрашивай get_overview за период экрана (по умолчанию 7 дней), для артикула передавай article. tax уже включает НДС и УСН, profit уже после налога, margin в процентах. Не вычитай налог повторно. null означает, что показатель недоступен. Не складывай налоги отдельных товаров.',
       chartsEnabled ? chartPrompt : 'Если просят график, предложи данные в компактной таблице.',
       wb.getOrders &&
         'Для количества заказов в штуках используй get_orders. Для одного товара передай article.',

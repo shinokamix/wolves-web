@@ -1,4 +1,5 @@
 {
+  "tax-accounting": { "value": false },
   "products": { "value": true },
   "ai-agent": { "value": true },
   "ai-agent-charts": { "value": true },

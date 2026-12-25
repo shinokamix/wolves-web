@@ -41,3 +41,7 @@ export function formatDateRange(startIso: string, endIso: string): string {
   }
   return `${shortDateFormatter.format(start)} – ${shortDateFormatter.format(end)} ${year}`;
 }
+
+export function formatMargin(value: number | null | undefined) {
+  return value == null ? '—' : value.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' %';
+}

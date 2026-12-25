@@ -6,7 +6,7 @@ import { ArrowClockwise, ArrowDown, ArrowUp, MagnifyingGlass, X } from '@phospho
 import { Button, LoadError, Skeleton } from '@/shared/ui';
 import { useIsMobile } from '@/shared/lib/use-is-mobile';
 import { SessionExpired } from '@/shared/lib/request-error';
-import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
+import { formatMargin, formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
 import { useCosts, useProducts, useSaveCost, type Cost, type Product } from '../api/use-analytics';
 import { AnalyticsHeader } from './analytics-header';
 import { Products, Sheet, SheetBackdrop, SheetViewport } from './products-table.styles';
@@ -141,7 +141,12 @@ type Filter = (typeof filters)[number][0];
 type Sort = { key: Column; asc: boolean };
 
 function productRow(product: Product, unitCost: number | null) {
-  const profit = unitCost === null ? null : product.payout - unitCost * product.quantity;
+  const profit =
+    product.profit !== undefined
+      ? product.profit
+      : unitCost === null
+        ? null
+        : product.payout - unitCost * product.quantity;
   return { ...product, unitCost, profit };
 }
 type Row = ReturnType<typeof productRow>;
@@ -180,6 +185,7 @@ export function ProductsTable({ shopId }: { shopId: string }) {
   const costs = useCosts(shopId);
   const loadError = products.error ?? costs.error;
   const data = products.data;
+  const taxed = data?.rows.some((row) => row.tax !== undefined);
   const mobile = useIsMobile();
   const [drawer] = useState(() => Drawer.createHandle<string>());
   const visibleColumns = mobile ? mobileColumns : columns;
@@ -313,7 +319,7 @@ export function ProductsTable({ shopId }: { shopId: string }) {
                         ) : (
                           <ArrowDown aria-hidden />
                         )}
-                        {label}
+                        {key === 'profit' && taxed && !mobile ? 'Чистая прибыль' : label}
                       </Button>
                     </th>
                   ))}
@@ -374,6 +380,9 @@ export function ProductsTable({ shopId }: { shopId: string }) {
                       )}
                       <td className={profitClass(row.profit)}>
                         {row.profit === null ? '—' : rubles(row.profit)}
+                        {row.margin !== undefined && (
+                          <small>Маржа {formatMargin(row.margin)}</small>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -419,13 +428,25 @@ export function ProductsTable({ shopId }: { shopId: string }) {
                                 <dt>К выплате</dt>
                                 <dd>{rubles(row.payout)}</dd>
                               </div>
+                              {row.tax !== undefined && (
+                                <>
+                                  <div>
+                                    <dt>Налог</dt>
+                                    <dd>{row.tax === null ? '—' : rubles(row.tax)}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>Маржа</dt>
+                                    <dd>{formatMargin(row.margin)}</dd>
+                                  </div>
+                                </>
+                              )}
                             </dl>
                             <div className="price">
                               <span>Себестоимость за шт.</span>
                               {costInput(row)}
                             </div>
                             <div className="total">
-                              Прибыль
+                              {taxed ? 'Чистая прибыль' : 'Прибыль'}
                               <strong className={profitClass(row.profit)}>
                                 {row.profit === null ? '—' : rubles(row.profit)}
                               </strong>
@@ -440,8 +461,11 @@ export function ProductsTable({ shopId }: { shopId: string }) {
             </Drawer.Root>
           )}
           <p className="caption note">
-            Продажи указаны за вычетом возвратов. Прибыль рассчитана до налогов и общих расходов
-            магазина. Себестоимость за штуку применяется ко всем периодам.
+            Продажи указаны за вычетом возвратов.{' '}
+            {taxed
+              ? 'Чистая прибыль учитывает налог по каждому товару отдельно. Итог магазина может отличаться.'
+              : 'Прибыль рассчитана до налогов и общих расходов магазина.'}{' '}
+            Себестоимость за штуку применяется ко всем периодам.
           </p>
         </>
       )}

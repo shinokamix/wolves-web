@@ -18,6 +18,7 @@ export type ExpenseCategory = z.infer<typeof ExpenseCategorySchema>;
 export const periodSchema = z.enum(['7d', '30d', '90d', '180d']);
 const money = z.number().int();
 const totals = z.object({
+  profit: money.nullable(),
   sales: money,
   payout: money,
   withheld: money,
@@ -29,6 +30,9 @@ const point = z.object({ start: z.string(), end: z.string(), totals });
 const summary = point.extend({ trend: z.array(point) });
 export const overviewSchema = z.object({
   current: summary,
+  costCoverage: z
+    .object({ total: z.int(), filled: z.int(), missingArticle: z.boolean() })
+    .nullable(),
   topProducts: z.array(z.object({ article: z.string(), sales: money })).max(4),
   expenses: ExpenseBreakdownSchema,
   updatedAt: z.string(),
@@ -144,4 +148,21 @@ export const operationsQuery = z.object({
     .describe('Точное название операции из отчёта. Для статьи расходов используй metric.'),
   limit: z.int().min(1).max(20).optional(),
   offset: z.int().min(0).optional(),
+});
+
+export const productSchema = z.object({
+  article: z.string(),
+  quantity: z.int(),
+  sales: money,
+  expenses: money,
+  payout: money,
+});
+export const productsSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  rows: z.array(productSchema),
+});
+export const costSchema = z.object({
+  article: z.string().trim().min(1).max(200),
+  unitCost: z.int().min(0).max(2147483647).nullable(),
 });

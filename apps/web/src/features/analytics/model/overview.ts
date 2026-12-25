@@ -2,6 +2,7 @@ import type { Overview, ExpenseCategory } from '../api/use-analytics';
 export type ReportTotals = Overview['current']['totals'];
 export const metrics = {
   sales: 'Продажи',
+  profit: 'Прибыль',
   payout: 'К выплате',
   orders: 'Заказы',
   returns: 'Возвраты',

@@ -14,6 +14,7 @@ const rowSchema = z.object({
   dateTo: z.iso.date(),
   currency: z.string(),
   sellerOperName: z.string().trim().min(1),
+  quantity: z.int(),
   vendorCode: z.string().nullish(),
   rrDate: z.iso.date().nullish(),
   saleDt: z.string().nullish(),

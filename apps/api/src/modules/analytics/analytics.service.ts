@@ -9,6 +9,7 @@ import {
   type metricsQuery,
   type operationsQuery,
   type periodSchema,
+  type productSchema,
 } from './analytics.schema.js';
 
 type Query = z.infer<typeof metricsQuery>;
@@ -111,12 +112,18 @@ function preceding({ from, to }: Period) {
 }
 
 type Operation = ReturnType<typeof operation>;
-function totals(rows: Operation[], orders: number | null) {
+type Costs = ReadonlyMap<string, number>;
+function totals(rows: Operation[], orders: number | null, costs?: Costs) {
+  let cost: number | null = costs ? 0 : null;
   let sales = 0,
     payout = 0,
     returns = 0,
     unclassifiedCount = 0;
-  for (const { amounts } of rows) {
+  for (const { amounts, article, quantity } of rows) {
+    if (cost !== null && quantity) {
+      const unitCost = article ? costs?.get(article) : undefined;
+      cost = unitCost === undefined ? null : cost + unitCost * quantity;
+    }
     sales += amounts.sales;
     payout += amounts.payout;
     returns += amounts.returns;
@@ -126,13 +133,14 @@ function totals(rows: Operation[], orders: number | null) {
   return {
     sales,
     payout,
+    profit: cost === null ? null : payout - cost,
     withheld,
     returns,
     orders,
     unclassifiedCount,
   };
 }
-function summary(range: Period, rows: Operation[], orders?: Record<string, number>) {
+function summary(range: Period, rows: Operation[], orders?: Record<string, number>, costs?: Costs) {
   const daily = new Map<string, Operation[]>();
   for (let date = range.from; date <= range.to; date = shift(date, 1)) daily.set(date, []);
   for (const row of rows) daily.get(row.date)?.push(row);
@@ -142,11 +150,12 @@ function summary(range: Period, rows: Operation[], orders?: Record<string, numbe
     totals: totals(
       rows,
       orders ? Object.values(orders).reduce((sum, count) => sum + count, 0) : null,
+      costs,
     ),
     trend: Array.from(daily, ([date, items]) => ({
       start: date,
       end: date,
-      totals: totals(items, orders ? (orders[date] ?? 0) : null),
+      totals: totals(items, orders ? (orders[date] ?? 0) : null, costs),
     })),
   };
 }
@@ -163,7 +172,7 @@ export function createAnalytics(wb: WbClient) {
     const before = rows.filter((row) => row.date < range.from);
     return { current, before, previous: current.length && before.length ? previous : null };
   }
-  async function overview(period: z.infer<typeof periodSchema>) {
+  async function overview(period: z.infer<typeof periodSchema>, costs?: Costs) {
     const range = dates({ period });
     const [current, orders] = await Promise.all([load(range), wb.getOrders?.(range)]);
     const expenses = {
@@ -177,7 +186,13 @@ export function createAnalytics(wb: WbClient) {
       unclassified: 0,
     };
     const salesByArticle = new Map<string, number>();
-    for (const { article, amounts } of current) {
+    const articles = new Set<string>();
+    let missingArticle = false;
+    for (const { article, amounts, quantity } of current) {
+      if (costs && quantity) {
+        if (article) articles.add(article);
+        else missingArticle = true;
+      }
       if (article && amounts.sales)
         salesByArticle.set(article, (salesByArticle.get(article) ?? 0) + amounts.sales);
       for (const key of ExpenseCategorySchema.options) expenses[key] += amounts[key];
@@ -190,7 +205,14 @@ export function createAnalytics(wb: WbClient) {
       )
       .slice(0, 4);
     return {
-      current: summary(range, current, orders?.byDate),
+      current: summary(range, current, orders?.byDate, costs),
+      costCoverage: costs
+        ? {
+            total: articles.size,
+            filled: [...articles].filter((article) => costs.has(article)).length,
+            missingArticle,
+          }
+        : null,
       topProducts,
       expenses,
       updatedAt: new Date().toISOString(),
@@ -280,5 +302,19 @@ export function createAnalytics(wb: WbClient) {
       rows: rows.slice(offset, offset + (q.limit ?? 10)),
     };
   }
-  return { overview, details, query, operations };
+  async function products(period: z.infer<typeof periodSchema>) {
+    const range = dates({ period });
+    const groups = new Map<string, z.infer<typeof productSchema>>();
+    for (const { article, quantity, amounts } of await load(range)) {
+      if (!article) continue;
+      const row = groups.get(article) ?? { article, quantity: 0, sales: 0, expenses: 0, payout: 0 };
+      row.quantity += quantity;
+      row.sales += amounts.sales;
+      row.expenses += amounts.expenses;
+      row.payout += amounts.payout;
+      groups.set(article, row);
+    }
+    return { ...range, rows: [...groups.values()] };
+  }
+  return { overview, details, query, operations, products };
 }

@@ -1,40 +1,33 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { TShirt } from '@phosphor-icons/react';
 import { Button } from '@/shared/ui';
 import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
-import { useOverview, type Period } from '../api/use-analytics';
+import { useOverview } from '../api/use-analytics';
 import { OverviewMetrics } from './overview-metrics';
 import { OverviewExpenses } from './overview-expenses';
 import { Dashboard } from './overview-dashboard.styles';
-
-const periods = ['7d', '30d', '90d', '180d'] as const satisfies readonly Period[];
+import { AnalyticsHeader } from './analytics-header';
 
 export function OverviewDashboard({ shopId }: { shopId: string }) {
-  const [period, setPeriod] = useState<Period>('7d');
+  const { period = '7d' } = useSearch({ from: '/_workspace/overview' });
+  const navigate = useNavigate();
   const query = useOverview(shopId, period);
   const current = query.data?.current;
   return (
     <Dashboard>
-      <header className="toolbar">
-        <div className="title">
-          <h1>Обзор</h1>
-          {current && (
-            <span className="caption">{formatDateRange(current.start, current.end)}</span>
-          )}
-        </div>
-        <div className="periods" role="group" aria-label="Период обзора">
-          {periods.map((option) => (
-            <Button
-              key={option}
-              variant="ghost"
-              aria-pressed={period === option}
-              onClick={() => setPeriod(option)}
-            >
-              {parseInt(option, 10)} дней
-            </Button>
-          ))}
-        </div>
-      </header>
+      <AnalyticsHeader
+        title="Обзор"
+        range={
+          query.isPlaceholderData
+            ? 'Обновляем…'
+            : current && formatDateRange(current.start, current.end)
+        }
+        period={period}
+        setPeriod={(next) =>
+          void navigate({ to: '/overview', search: { period: next }, replace: true })
+        }
+      />
       {query.isPending ? (
         <p className="caption" role="status">
           Получаем показатели…
@@ -50,8 +43,13 @@ export function OverviewDashboard({ shopId }: { shopId: string }) {
         <p className="caption">За этот период нет операций.</p>
       ) : (
         <>
-          <OverviewMetrics key={period} current={query.data.current} />
-          <div className="breakdown">
+          <OverviewMetrics
+            key={query.data.current.start}
+            current={query.data.current}
+            coverage={query.data.costCoverage}
+            period={query.data.period}
+          />
+          <div className="breakdown" aria-busy={query.isPlaceholderData}>
             <section aria-labelledby="products-title">
               <div className="section-head">
                 <h2 id="products-title">Топ товаров</h2>
@@ -72,9 +70,9 @@ export function OverviewDashboard({ shopId }: { shopId: string }) {
               )}
             </section>
             <OverviewExpenses
-              key={period}
+              key={query.data.period}
               shopId={shopId}
-              period={period}
+              period={query.data.period}
               breakdown={query.data.expenses}
               totals={query.data.current.totals}
             />

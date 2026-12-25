@@ -1,70 +1,82 @@
 import styled from '@emotion/styled';
+import { AnalyticsLayout } from './analytics-layout.styles';
 
-export const Dashboard = styled.div`
-  container: overview / inline-size;
-  font-variant-numeric: tabular-nums;
-  min-width: 0;
-  h1,
+export const Dashboard = styled(AnalyticsLayout)`
   h2,
-  p,
   ol {
     margin: 0;
   }
-  h1 {
-    font-size: clamp(24px, 5cqw, 32px);
-    font-weight: 500;
-    letter-spacing: -0.045em;
+  .section-head,
+  li {
+    display: flex;
+    align-items: center;
   }
   h2 {
     font-size: 16px;
     font-weight: 600;
     letter-spacing: -0.025em;
   }
-  .caption {
-    font-size: 13px;
-    color: var(--muted);
-    font-weight: 400;
-  }
-  .toolbar,
-  .title,
-  .periods,
-  .section-head,
-  li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .toolbar {
-    justify-content: space-between;
-    flex-wrap: wrap;
-    margin-bottom: 22px;
-    gap: 14px;
-  }
-  .title {
-    align-items: baseline;
-    gap: 14px;
-  }
-  .periods {
-    gap: 2px;
-    padding: 3px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  .periods button {
-    height: 30px;
-    padding: 0 10px;
-    font-size: 12px;
-    border-radius: var(--radius-sm);
-  }
-  .periods [aria-pressed='true'] {
-    background: var(--surface);
-    color: var(--text);
-  }
   .tiles,
   .breakdown {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
+  }
+  .tiles footer b {
+    white-space: nowrap;
+  }
+  @container (max-width:320px) {
+    .tiles footer:has(b) span {
+      display: none;
+    }
+    .tiles footer b {
+      margin-inline: auto;
+    }
+  }
+  .profit-prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: clamp(14px, 2.4cqw, 24px);
+    box-shadow: none;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .profit-prompt h2 {
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .profit-prompt p {
+    margin-block: auto;
+  }
+  .profit-prompt strong {
+    display: block;
+    color: var(--text);
+    font-size: clamp(18px, 4cqw, 28px);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+  }
+  .profit-prompt a {
+    color: var(--text);
+    text-underline-offset: 3px;
+    text-decoration-color: var(--ring);
+  }
+  .profit-prompt a:hover {
+    text-decoration-color: currentColor;
+  }
+  .profit-note {
+    margin-top: 12px;
+  }
+  @container analytics (max-width:510px) {
+    .profit-prompt {
+      padding: 10px;
+      font-size: 12px;
+      gap: 6px;
+    }
+    .profit-prompt h2 {
+      font-size: 12px;
+    }
   }
   .breakdown {
     margin-top: 16px;
@@ -108,21 +120,7 @@ export const Dashboard = styled.div`
     margin-left: auto;
     white-space: nowrap;
   }
-  .error-box {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    flex-wrap: wrap;
-    color: var(--danger);
-  }
-  @container overview (max-width:680px) {
-    .title {
-      flex-direction: column;
-      gap: 2px;
-    }
-    .title .caption {
-      font-size: 12px;
-    }
+  @container analytics (max-width:680px) {
     .breakdown {
       grid-template-columns: 1fr;
     }
@@ -130,26 +128,9 @@ export const Dashboard = styled.div`
       gap: 10px;
     }
   }
-  @container overview (max-width:510px) {
-    .title,
-    .periods {
-      width: 100%;
-    }
-    .title {
-      flex-direction: row;
-      justify-content: space-between;
-    }
-    .periods button {
-      flex: 1;
-      padding: 0 3px;
-    }
-  }
-  @container overview (max-width:285px) {
+  @container analytics (max-width:285px) {
     .tiles {
       grid-template-columns: 1fr;
-    }
-    .periods {
-      flex-wrap: wrap;
     }
   }
 `;

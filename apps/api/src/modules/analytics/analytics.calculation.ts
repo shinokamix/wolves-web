@@ -67,6 +67,7 @@ export function operation(row: FinanceRow, index: number) {
     id: row.rrdId,
     date,
     article: row.vendorCode?.trim() || null,
+    quantity: direction * Math.abs(row.quantity),
     operation: row.sellerOperName,
     amounts: {
       ...breakdown,

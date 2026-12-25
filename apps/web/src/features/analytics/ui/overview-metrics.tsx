@@ -1,26 +1,36 @@
 import React, { useMemo, useState } from 'react';
-import { ChartCard } from '@/shared/ui';
-import type { Overview } from '../api/use-analytics';
+import { Link } from '@tanstack/react-router';
+import { Card, ChartCard } from '@/shared/ui';
+import type { Overview, Period } from '../api/use-analytics';
 import { metrics, type Metric } from '../model/overview';
 
 const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
 
-export function OverviewMetrics({ current }: { current: Overview['current'] }) {
+export function OverviewMetrics({
+  current,
+  coverage,
+  period,
+}: {
+  current: Overview['current'];
+  coverage: Overview['costCoverage'];
+  period: Period;
+}) {
   const [day, setDay] = useState<number | null>(null);
   const { totals, trend } = current;
   const charts = useMemo(() => {
-    const keys: Metric[] = [
-      'sales',
-      'payout',
-      totals.orders === null ? 'returns' : 'orders',
-      'withheld',
-    ];
+    const keys: Metric[] = coverage
+      ? ['sales', 'withheld', 'payout']
+      : ['sales', 'payout', totals.orders === null ? 'returns' : 'orders', 'withheld'];
+    if (coverage && totals.profit !== null) keys.push('profit');
     return keys.map((key) => {
       const orders = key === 'orders';
       const divisor = orders ? 1 : 100;
       return {
         title: metrics[key],
-        type: key === 'sales' || key === 'payout' ? ('line' as const) : ('bar' as const),
+        type:
+          key === 'sales' || key === 'payout' || key === 'profit'
+            ? ('line' as const)
+            : ('bar' as const),
         unit: orders ? 'шт.' : '₽',
         value: (totals[key] ?? 0) / divisor,
         points: trend.map(({ start, totals: daily }) => ({
@@ -29,14 +39,43 @@ export function OverviewMetrics({ current }: { current: Overview['current'] }) {
         })),
       };
     });
-  }, [totals, trend]);
+  }, [totals, trend, coverage]);
   return (
     <div>
       <div className="tiles">
         {charts.map((chart) => (
           <ChartCard key={chart.title} {...chart} selected={day} onSelect={setDay} />
         ))}
+        {coverage && totals.profit === null && (
+          <Card className="profit-prompt" aria-label="Прибыль">
+            <h2>Прибыль</h2>
+            {coverage.filled < coverage.total && (
+              <>
+                <p>
+                  Себестоимость
+                  <br />
+                  <strong>
+                    {coverage.filled} из {coverage.total}
+                  </strong>
+                </p>
+                <Link
+                  aria-label="Заполнить себестоимость"
+                  to="/products"
+                  search={{ period, filter: 'missing' }}
+                >
+                  Заполнить →
+                </Link>
+              </>
+            )}
+            {coverage.missingArticle && (
+              <p>
+                В отчёте WB есть продажи или возвраты без артикула. Рассчитать прибыль пока нельзя.
+              </p>
+            )}
+          </Card>
+        )}
       </div>
+      {coverage && <p className="caption profit-note">Прибыль до налогов и прочих расходов.</p>}
       {totals.unclassifiedCount > 0 && (
         <p className="caption">Нераспознанные начисления не включены в выплату.</p>
       )}

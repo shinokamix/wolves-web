@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChartBar, GearSix, Sparkle } from '@phosphor-icons/react';
+import { ChartBar, Package, GearSix, Sparkle } from '@phosphor-icons/react';
 import { isFeatureEnabled } from '@/shared/config';
 import { Link } from '@tanstack/react-router';
 import { SidebarMenu, SidebarMenuItem, useSidebar } from './sidebar';
@@ -10,10 +10,11 @@ function NavItem({
   icon: Icon,
 }: {
   title: string;
-  to: '/overview' | '/agent' | '/settings';
+  to: '/overview' | '/products' | '/agent' | '/settings';
   icon: typeof ChartBar;
 }) {
   const { open, isMobile, setOpenMobile } = useSidebar();
+  const analytics = to === '/overview' || to === '/products';
   const compact = !isMobile && !open;
 
   return (
@@ -23,7 +24,8 @@ function NavItem({
         title={compact ? title : undefined}
         aria-label={compact ? title : undefined}
         to={to}
-        activeOptions={{ exact: true }}
+        search={analytics ? (previous) => ({ period: previous.period }) : undefined}
+        activeOptions={{ exact: true, includeSearch: !analytics }}
         onClick={() => setOpenMobile(false)}
       >
         <Icon size={16} />
@@ -37,6 +39,7 @@ export function NavMain() {
   return (
     <SidebarMenu>
       <NavItem title="Обзор" to="/overview" icon={ChartBar} />
+      {isFeatureEnabled('products') && <NavItem title="Товары" to="/products" icon={Package} />}
       {isFeatureEnabled('ai-agent') && <NavItem title="Аналитик" to="/agent" icon={Sparkle} />}
     </SidebarMenu>
   );

@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { OverviewDashboard } from '@/features/analytics';
+import { OverviewDashboard, ProductsTable } from '@/features/analytics';
 import { useShopQuery, isWbConnected, WbConnection } from '@/features/shop';
 import { Button } from '@/shared/ui';
 
@@ -29,14 +29,28 @@ const Dashboard = styled.div`
   }
 `;
 
-export default function OverviewPage() {
+export function OverviewPage() {
+  return <AnalyticsPage title="Обзор" content={OverviewDashboard} />;
+}
+
+export function ProductsPage() {
+  return <AnalyticsPage title="Товары" content={ProductsTable} />;
+}
+
+function AnalyticsPage({
+  title,
+  content: Content,
+}: {
+  title: string;
+  content: React.ComponentType<{ shopId: string }>;
+}) {
   const shopQuery = useShopQuery();
   if (shopQuery.isSuccess && isWbConnected(shopQuery.data))
-    return <OverviewDashboard shopId={shopQuery.data.id} />;
+    return <Content key={shopQuery.data.id} shopId={shopQuery.data.id} />;
 
   return (
     <Dashboard>
-      <h1>Обзор</h1>
+      <h1>{title}</h1>
       {shopQuery.isPending ? (
         <p className="sub">Загружаем данные магазина…</p>
       ) : shopQuery.isError ? (

@@ -11,7 +11,7 @@ import AgentPage from '@/pages/agent';
 import GuestLayout from '@/pages/guest';
 import LoginPage from '@/pages/login';
 import NotFoundPage from '@/pages/not-found';
-import OverviewPage from '@/pages/overview';
+import { OverviewPage, ProductsPage } from '@/pages/analytics';
 import RegisterPage from '@/pages/register';
 import SettingsPage from '@/pages/settings';
 import WorkspaceLayout from '@/pages/workspace';
@@ -64,10 +64,35 @@ const registerRoute = createRoute({
   component: RegisterPage,
 });
 
+function analyticsSearch(search: Record<string, unknown>): {
+  period?: '7d' | '30d' | '90d' | '180d';
+  filter?: 'missing' | 'loss';
+} {
+  const { period } = search;
+  return {
+    period:
+      period === '7d' || period === '30d' || period === '90d' || period === '180d'
+        ? period
+        : undefined,
+    filter: search.filter === 'missing' || search.filter === 'loss' ? search.filter : undefined,
+  };
+}
+
 const overviewRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/overview',
+  validateSearch: analyticsSearch,
   component: OverviewPage,
+});
+
+const productsRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: '/products',
+  validateSearch: analyticsSearch,
+  beforeLoad: () => {
+    if (!isFeatureEnabled('products')) throw redirect({ to: '/overview' });
+  },
+  component: ProductsPage,
 });
 
 const agentRoute = createRoute({
@@ -95,7 +120,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   designRoute,
   guestRoute.addChildren([loginRoute, registerRoute]),
-  workspaceRoute.addChildren([overviewRoute, agentRoute, settingsRoute]),
+  workspaceRoute.addChildren([overviewRoute, productsRoute, agentRoute, settingsRoute]),
 ]);
 
 export function createAppRouter() {

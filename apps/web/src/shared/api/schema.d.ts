@@ -401,6 +401,7 @@ export interface paths {
             parameters: {
                 query?: {
                     period?: "7d" | "30d" | "90d" | "180d";
+                    profit?: "true";
                 };
                 header?: never;
                 path?: never;
@@ -419,6 +420,7 @@ export interface paths {
                                 start: string;
                                 end: string;
                                 totals: {
+                                    profit: number | null;
                                     sales: number;
                                     payout: number;
                                     withheld: number;
@@ -430,6 +432,7 @@ export interface paths {
                                     start: string;
                                     end: string;
                                     totals: {
+                                        profit: number | null;
                                         sales: number;
                                         payout: number;
                                         withheld: number;
@@ -439,6 +442,11 @@ export interface paths {
                                     };
                                 }[];
                             };
+                            costCoverage: {
+                                total: number;
+                                filled: number;
+                                missingArticle: boolean;
+                            } | null;
                             topProducts: {
                                 article: string;
                                 sales: number;
@@ -535,6 +543,156 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    period?: "7d" | "30d" | "90d" | "180d";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Products by article */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            from: string;
+                            to: string;
+                            rows: {
+                                article: string;
+                                quantity: number;
+                                sales: number;
+                                expenses: number;
+                                payout: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Request failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/products/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current unit costs in kopecks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            article: string;
+                            unitCost: number | null;
+                        }[];
+                    };
+                };
+                /** @description Request failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        article: string;
+                        unitCost: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved unit cost */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            article: string;
+                            unitCost: number | null;
+                        };
+                    };
+                };
+                /** @description Request failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            details?: string[];
+                        };
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;

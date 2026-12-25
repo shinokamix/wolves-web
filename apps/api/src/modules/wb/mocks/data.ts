@@ -72,6 +72,7 @@ function financialRows(from: string, to: string) {
       currency: 'RUB',
       vendorCode: article,
       sellerOperName: 'Продажа',
+      quantity: 1,
       retailAmount: price,
       forPay: (price * 0.82).toFixed(2),
       deliveryService: 0,
@@ -82,7 +83,7 @@ function financialRows(from: string, to: string) {
       additionalPayment: 0,
     };
     rows.push(sale);
-    const fee = { ...sale, retailAmount: 0, forPay: '0' };
+    const fee = { ...sale, quantity: 0, retailAmount: 0, forPay: '0' };
     rows.push({
       ...fee,
       rrdId: String(id * 5 + 1),

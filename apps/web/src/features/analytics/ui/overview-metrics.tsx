@@ -1,46 +1,40 @@
-import React, { useState } from 'react';
-import { Card } from '@/shared/ui';
-import { formatRub, formatRubExact } from '@/shared/lib/format';
+import React, { useMemo, useState } from 'react';
+import { ChartCard } from '@/shared/ui';
 import type { Overview } from '../api/use-analytics';
-import { metrics, type Metric, type ReportTotals } from '../model/overview';
-import { OverviewTrend } from './overview-trend';
-
-function amount(totals: ReportTotals, metric: Metric, exact = false) {
-  const value = totals[metric];
-  if (value === null) return '—';
-  if (metric === 'orders') return `${value.toLocaleString('ru-RU')} шт.`;
-  return exact ? formatRubExact(value) : formatRub(value);
-}
+import { metrics, type Metric } from '../model/overview';
 
 const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
 
 export function OverviewMetrics({ current }: { current: Overview['current'] }) {
   const [day, setDay] = useState<number | null>(null);
   const { totals, trend } = current;
-  const active = day === null ? undefined : trend[day];
-  const keys: Metric[] = [
-    'sales',
-    'payout',
-    totals.orders === null ? 'returns' : 'orders',
-    'withheld',
-  ];
-
+  const charts = useMemo(() => {
+    const keys: Metric[] = [
+      'sales',
+      'payout',
+      totals.orders === null ? 'returns' : 'orders',
+      'withheld',
+    ];
+    return keys.map((key) => {
+      const orders = key === 'orders';
+      const divisor = orders ? 1 : 100;
+      return {
+        title: metrics[key],
+        type: key === 'sales' || key === 'payout' ? ('line' as const) : ('bar' as const),
+        unit: orders ? 'шт.' : '₽',
+        value: (totals[key] ?? 0) / divisor,
+        points: trend.map(({ start, totals: daily }) => ({
+          label: shortDate.format(new Date(start + 'T00:00:00')),
+          value: (daily[key] ?? 0) / divisor,
+        })),
+      };
+    });
+  }, [totals, trend]);
   return (
-    <div className="metrics">
+    <div>
       <div className="tiles">
-        {keys.map((key) => (
-          <Card className="tile" key={key} aria-label={metrics[key]}>
-            <h2 className="label">{metrics[key]}</h2>
-            <strong title={amount(active?.totals ?? totals, key, true)}>
-              {amount(active?.totals ?? totals, key)}
-            </strong>
-            <OverviewTrend metric={key} trend={trend} day={day} onDay={setDay} />
-            <footer>
-              <span>{shortDate.format(new Date(current.start + 'T00:00:00'))}</span>
-              {active && <b>{shortDate.format(new Date(active.start + 'T00:00:00'))}</b>}
-              <span>{shortDate.format(new Date(current.end + 'T00:00:00'))}</span>
-            </footer>
-          </Card>
+        {charts.map((chart) => (
+          <ChartCard key={chart.title} {...chart} selected={day} onSelect={setDay} />
         ))}
       </div>
       {totals.unclassifiedCount > 0 && (

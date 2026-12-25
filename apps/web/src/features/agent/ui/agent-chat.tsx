@@ -2,7 +2,8 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { Link } from '@tanstack/react-router';
 import { CaretDown, Check, Copy, WarningCircle } from '@phosphor-icons/react';
-import { Button, subtleGlassSurface } from '@/shared/ui';
+import { Button, ChartCard, subtleGlassSurface } from '@/shared/ui';
+import { isFeatureEnabled } from '@/shared/config';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -138,6 +139,10 @@ const Chat = styled.section`
     gap: 2px;
     max-width: min(100%, 38rem);
   }
+  .chart-message {
+    container-type: inline-size;
+    width: min(100%, 38rem);
+  }
   .answer .reply {
     font-size: 14px;
     line-height: 1.625;
@@ -250,36 +255,34 @@ const Chat = styled.section`
     }
   }
   .waiting {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    height: 26px;
-    padding-left: 4px;
-  }
-  .waiting span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--muted);
-    @media (prefers-reduced-motion: no-preference) {
-      animation: pulse-wait 1.2s ease-in-out infinite;
-      &:nth-of-type(2) {
-        animation-delay: 140ms;
-      }
-      &:nth-of-type(3) {
-        animation-delay: 280ms;
-      }
+    width: fit-content;
+    margin-left: 4px;
+    font-size: 14px;
+    line-height: 26px;
+    color: var(--muted);
+    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      background-image:
+        linear-gradient(to right, transparent, var(--text), transparent),
+        linear-gradient(#8f8f8f, #8f8f8f);
+      background-repeat: no-repeat;
+      background-size:
+        4.5rem 100%,
+        100% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: pulse-wait 2.2s steps(30) infinite;
     }
   }
   @keyframes pulse-wait {
-    0%,
-    65%,
-    100% {
-      opacity: 0.34;
+    from {
+      background-position:
+        -4.5rem 0,
+        0 0;
     }
-    32% {
-      opacity: 1;
-      transform: translateY(-2px);
+    to {
+      background-position:
+        calc(100% + 4.5rem) 0,
+        0 0;
     }
   }
   &[data-empty='true'] > :last-child {
@@ -400,6 +403,12 @@ const MessageRow = React.memo(function MessageRow({
       {turn.preamble && (
         <AssistantMessage text={turn.preamble} at={completedAt} entered={entered} />
       )}
+      {isFeatureEnabled('ai-agent-charts') &&
+        turn.charts?.map((chart, index) => (
+          <div className="chart-message" key={index}>
+            <ChartCard {...chart} />
+          </div>
+        ))}
       <AssistantMessage
         text={turn.answer}
         at={completedAt}
@@ -410,7 +419,7 @@ const MessageRow = React.memo(function MessageRow({
   );
 });
 
-type Attempt = { question: string; createdAt: number; error: string | null };
+type Attempt = { status?: string; question: string; createdAt: number; error: string | null };
 
 function AttemptRow({ attempt }: { attempt: Attempt }) {
   return (
@@ -422,10 +431,8 @@ function AttemptRow({ attempt }: { attempt: Attempt }) {
           <span>{attempt.error}</span>
         </div>
       ) : (
-        <div className="waiting" role="status" aria-label="Готовлю ответ">
-          <span />
-          <span />
-          <span />
+        <div className="waiting" role="status">
+          {attempt.status ?? 'Думаю…'}
         </div>
       )}
     </article>
@@ -544,7 +551,7 @@ function Timeline({
 }
 
 export function AgentChat({ shopId }: { shopId: string }) {
-  const { chat, ask, stop } = useAgent(shopId);
+  const { chat, ask, stop, status } = useAgent(shopId);
   const [draft, setDraft] = useState('');
   const composer = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -573,6 +580,7 @@ export function AgentChat({ shopId }: { shopId: string }) {
   const attempt =
     ask.isPending || (ask.isError && ask.error.name !== 'AbortError')
       ? {
+          status,
           question: ask.variables,
           createdAt: ask.submittedAt,
           error: ask.error?.message ?? null,

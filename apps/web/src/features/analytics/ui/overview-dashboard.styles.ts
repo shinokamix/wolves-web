@@ -20,9 +20,7 @@ export const Dashboard = styled.div`
     font-weight: 600;
     letter-spacing: -0.025em;
   }
-  .caption,
-  footer,
-  .label {
+  .caption {
     font-size: 13px;
     color: var(--muted);
     font-weight: 400;
@@ -31,17 +29,13 @@ export const Dashboard = styled.div`
   .title,
   .periods,
   .section-head,
-  footer,
   li {
     display: flex;
     align-items: center;
     gap: 8px;
   }
-  .toolbar,
-  footer {
-    justify-content: space-between;
-  }
   .toolbar {
+    justify-content: space-between;
     flex-wrap: wrap;
     margin-bottom: 22px;
     gap: 14px;
@@ -71,39 +65,6 @@ export const Dashboard = styled.div`
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-  }
-  .tile {
-    container-type: inline-size;
-    padding: clamp(14px, 2.4cqw, 24px);
-    box-shadow: none;
-  }
-  .metrics strong {
-    display: block;
-    font-size: clamp(15px, 10.4cqw, 32px);
-    font-weight: 500;
-    line-height: 1.25;
-    letter-spacing: -0.045em;
-    margin-top: 5px;
-  }
-  .plot {
-    position: relative;
-    height: clamp(86px, 29cqw, 145px);
-    margin: 14px -5px 6px;
-  }
-  canvas {
-    touch-action: pan-y;
-    cursor: crosshair;
-  }
-  canvas:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-  footer {
-    font-size: 11px;
-  }
-  footer b {
-    color: var(--text);
-    font-weight: 500;
   }
   .breakdown {
     margin-top: 16px;
@@ -168,23 +129,6 @@ export const Dashboard = styled.div`
     .tiles {
       gap: 10px;
     }
-    .tile {
-      padding: 12px;
-    }
-    .label {
-      font-size: 12px;
-    }
-    .plot {
-      height: 78px;
-      margin-top: 9px;
-    }
-    footer {
-      font-size: 10px;
-      gap: 2px;
-    }
-    footer:has(b) span {
-      visibility: hidden;
-    }
   }
   @container overview (max-width:510px) {
     .title,
@@ -198,12 +142,6 @@ export const Dashboard = styled.div`
     .periods button {
       flex: 1;
       padding: 0 3px;
-    }
-    .tile {
-      padding: 10px;
-    }
-    .tile strong {
-      font-size: clamp(13px, 11.5cqw, 22px);
     }
   }
   @container overview (max-width:285px) {

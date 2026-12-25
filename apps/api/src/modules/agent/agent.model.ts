@@ -19,7 +19,11 @@ import type { Chat, ChoicesChunk, Message } from 'gigachat/interfaces';
 import { z } from 'zod';
 
 export class AnalystError extends Error {
-  constructor(public reason: 'timeout' | 'provider' | 'rate_limit' | 'format') {
+  constructor(
+    public reason: 'timeout' | 'provider' | 'rate_limit' | 'format' | 'steps',
+    public finishReason?: string,
+    public attempt?: number,
+  ) {
     super(reason);
   }
 }
@@ -31,6 +35,11 @@ const providerError = z.object({
 
 // GigaChat occasionally returns a tool call as XML-like text with finish_reason "stop".
 const leakedToolCall = /<\/?[^>]*(?:tool_calls|tool_call|function_call|invoke|parameter)[^>]*>/i;
+
+function isMalformedResponse(text: string) {
+  const trimmed = text.trim();
+  return !trimmed || trimmed === '<' || leakedToolCall.test(trimmed);
+}
 
 function serialize(message: BaseMessage): Message {
   const content = message.text;
@@ -71,9 +80,7 @@ async function complete(client: GigaChat, request: ChatRequest, signal?: AbortSi
     state = delta.functions_state_id ?? state;
     finish = choice.finish_reason ?? finish;
   }
-  if (!finish) throw new AnalystError('provider');
-  if (finish !== 'stop' && !(finish === 'function_call' && call)) throw new AnalystError('format');
-  return { text, call, state };
+  return { text, call, state, finish };
 }
 
 // LangChain owns the agent loop. The SDK handles authentication and transport.
@@ -97,14 +104,17 @@ class PulseModel extends BaseChatModel<Options> {
       messages: messages.map(serialize),
       ...(functions?.length && { functions, function_call: 'auto' }),
       temperature: 0.2,
-      max_tokens: 700,
+      max_tokens: 4096,
     };
-    for (let attempt = 0; ; attempt++) {
+    for (let attempt = 1; ; attempt++) {
       try {
-        const { text, call, state } = await complete(this.client, request, signal);
-        if (!call && leakedToolCall.test(text)) {
-          if (!attempt) continue;
-          throw new AnalystError('format');
+        const { text, call, state, finish } = await complete(this.client, request, signal);
+        if (!finish) throw new AnalystError('provider', 'missing_finish', attempt);
+        if (finish !== 'stop' && !(finish === 'function_call' && call))
+          throw new AnalystError('format', finish, attempt);
+        if (!call && isMalformedResponse(text)) {
+          if (attempt === 1) continue;
+          throw new AnalystError('format', text.trim() ? 'malformed_text' : 'empty_text', attempt);
         }
         const message = new AIMessage({
           content: text,
@@ -126,9 +136,10 @@ class PulseModel extends BaseChatModel<Options> {
         if (error instanceof AnalystError) throw error;
         const { code, response } = providerError.safeParse(error).data ?? {};
         const timeout = code === 'ECONNABORTED' || code === 'ETIMEDOUT';
-        if (response?.status === 429) throw new AnalystError('rate_limit');
+        if (response?.status === 429) throw new AnalystError('rate_limit', undefined, attempt);
         const transient = timeout || code === 'ECONNRESET' || (response?.status ?? 0) >= 500;
-        if (attempt || !transient) throw new AnalystError(timeout ? 'timeout' : 'provider');
+        if (attempt > 1 || !transient)
+          throw new AnalystError(timeout ? 'timeout' : 'provider', undefined, attempt);
       }
     }
   }

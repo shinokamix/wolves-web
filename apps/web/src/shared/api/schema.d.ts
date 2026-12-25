@@ -571,6 +571,26 @@ export interface paths {
                                 createdAt?: number;
                                 question: string;
                                 preamble?: string;
+                                charts?: {
+                                    title: string;
+                                    /** @enum {string} */
+                                    type: "line" | "bar";
+                                    /** @enum {string} */
+                                    metric?: "sales" | "payout" | "expenses" | "returns" | "commission" | "logistics" | "storage" | "acceptance" | "penalties" | "deductions" | "adjustments" | "unclassified" | "orders" | "stocks";
+                                    articles?: string[];
+                                    range?: {
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    value?: number;
+                                    unit?: string;
+                                    points: {
+                                        label: string;
+                                        value: number;
+                                    }[];
+                                }[];
                                 answer: string;
                                 durationMs?: number;
                             }[];
@@ -592,6 +612,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         question: string;
+                        charts?: boolean;
                     };
                 };
             };
@@ -608,8 +629,64 @@ export interface paths {
                             createdAt?: number;
                             question: string;
                             preamble?: string;
+                            charts?: {
+                                title: string;
+                                /** @enum {string} */
+                                type: "line" | "bar";
+                                /** @enum {string} */
+                                metric?: "sales" | "payout" | "expenses" | "returns" | "commission" | "logistics" | "storage" | "acceptance" | "penalties" | "deductions" | "adjustments" | "unclassified" | "orders" | "stocks";
+                                articles?: string[];
+                                range?: {
+                                    /** Format: date */
+                                    from: string;
+                                    /** Format: date */
+                                    to: string;
+                                };
+                                value?: number;
+                                unit?: string;
+                                points: {
+                                    label: string;
+                                    value: number;
+                                }[];
+                            }[];
                             answer: string;
                             durationMs?: number;
+                        };
+                        "text/x-ndjson": {
+                            status: string;
+                        } | {
+                            turn: {
+                                id: number;
+                                interrupted?: boolean;
+                                createdAt?: number;
+                                question: string;
+                                preamble?: string;
+                                charts?: {
+                                    title: string;
+                                    /** @enum {string} */
+                                    type: "line" | "bar";
+                                    /** @enum {string} */
+                                    metric?: "sales" | "payout" | "expenses" | "returns" | "commission" | "logistics" | "storage" | "acceptance" | "penalties" | "deductions" | "adjustments" | "unclassified" | "orders" | "stocks";
+                                    articles?: string[];
+                                    range?: {
+                                        /** Format: date */
+                                        from: string;
+                                        /** Format: date */
+                                        to: string;
+                                    };
+                                    value?: number;
+                                    unit?: string;
+                                    points: {
+                                        label: string;
+                                        value: number;
+                                    }[];
+                                }[];
+                                answer: string;
+                                durationMs?: number;
+                            };
+                        } | {
+                            error: string;
+                            details?: string[];
                         };
                     };
                 };

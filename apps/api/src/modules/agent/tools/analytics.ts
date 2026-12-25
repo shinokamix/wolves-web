@@ -8,6 +8,8 @@ import {
   ExpenseBreakdownSchema,
   periodSchema,
 } from '../../analytics/index.js';
+import type { Period } from '../../wb/index.js';
+import type { ChartSource } from './chart.js';
 
 export type Analytics = ReturnType<typeof createAnalytics>;
 
@@ -49,7 +51,7 @@ const metricsResult = z.object({
         changePercent: values.optional(),
       }),
     )
-    .max(30),
+    .max(180),
 });
 const operationsResult = z.object({
   unit: z.literal('RUB'),
@@ -68,7 +70,7 @@ const operationsResult = z.object({
     )
     .max(20),
 });
-export function analyticsTools(analytics: Analytics) {
+export function analyticsTools(analytics: Analytics, source?: ChartSource, chartPeriod?: Period) {
   return [
     tool(
       async ({ period }) => {
@@ -97,26 +99,72 @@ export function analyticsTools(analytics: Analytics) {
     ),
     tool(
       async (input) => {
-        const result = await analytics.query(input);
-        return JSON.stringify(
-          metricsResult.parse({
-            ...result,
-            unit: 'RUB',
-            rows: result.rows.map(({ label, current, previous, delta, changePercent }) => ({
-              label,
-              current: amounts(current),
-              previous: amounts(previous),
-              delta: amounts(delta),
-              changePercent,
-            })),
-          }),
-        );
+        if (input.period === 'range' && (!input.from || !input.to))
+          return JSON.stringify({
+            error: 'Для period=range укажи обе даты from и to в формате YYYY-MM-DD.',
+          });
+        const daily = source && input.groupBy === 'period';
+        const result = await analytics.query({
+          ...input,
+          period: input.period ?? 'range',
+          ...(!input.period && !input.from && !input.to && chartPeriod),
+          limit: input.limit ?? (daily ? 180 : input.groupBy === 'article' ? 30 : undefined),
+        });
+        const data = metricsResult.parse({
+          ...result,
+          unit: 'RUB',
+          rows: result.rows.map(({ label, current, previous, delta, changePercent }) => ({
+            label,
+            current: amounts(current),
+            previous: amounts(previous),
+            delta: amounts(delta),
+            changePercent,
+          })),
+        });
+        if (daily && !input.filters?.length && result.rows.length === result.totalRows) {
+          source.current = {
+            range: result.current,
+            articles: input.articles ?? [],
+            rows: result.rows,
+          };
+          if (result.rows.length > 30 && !input.limit) {
+            const { current, unit, warnings, totalRows } = data;
+            const totals = Object.fromEntries(
+              input.metrics.map((key) => [
+                key,
+                result.rows.reduce((sum, row) => sum + (row.current[key] ?? 0), 0) / 100,
+              ]),
+            );
+            return JSON.stringify({
+              current,
+              unit,
+              warnings,
+              totalRows,
+              totals,
+              chartReady: true,
+              note: 'Полный ряд доступен для графика. Для анализа по дням запроси данные с limit и offset. По одному итогу нельзя судить о динамике.',
+            });
+          }
+        }
+        if (data.offset || data.rows.length < data.totalRows)
+          data.warnings.push(
+            'Показана только часть выборки. Для полного анализа запроси остальные страницы через offset.',
+          );
+        return JSON.stringify(data);
       },
       {
         name: 'query_metrics',
         description:
-          'Итоги в рублях. Для сравнения недель period=latest, compareWith=previous и groupBy=shop, article или operation. delta — изменение, changePercent — проценты. Для главных вкладов сортируй по absoluteDelta по убыванию. Для динамики groupBy=period без сравнения. Учитывай warnings.',
-        schema: metricsQuery,
+          'Продажи (sales) и другие итоги в рублях. Для конкретного товара укажи articles. Для сравнения недель period=latest, compareWith=previous и groupBy=shop, article или operation. delta — изменение, changePercent — проценты. Для главных вкладов сортируй по absoluteDelta по убыванию. Для динамики groupBy=period без сравнения. Для ассортимента groupBy=article, до 30 строк за запрос. Проверяй totalRows и warnings.',
+        schema: chartPeriod
+          ? metricsQuery.extend({
+              period: metricsQuery.shape.period
+                .optional()
+                .describe(
+                  `Пропусти для уточнения по графику (${chartPeriod.from} — ${chartPeriod.to}). Задавай только для нового периода.`,
+                ),
+            })
+          : metricsQuery,
       },
     ),
     tool(

@@ -1,4 +1,5 @@
 {
   "ai-agent": { "value": true },
+  "ai-agent-charts": { "value": true },
   "wb-mock": { "value": true }
 }

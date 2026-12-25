@@ -3,6 +3,7 @@ export { GlobalStyles } from './global-styles';
 export { TextField } from './text-field';
 export { Hint } from './hint';
 export { Card } from './card';
+export { ChartCard } from './chart-card';
 export { Badge } from './badge';
 export { SelectField } from './select-field';
 export { BrandMark } from './brand-mark';

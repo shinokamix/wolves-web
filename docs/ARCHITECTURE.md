@@ -3,7 +3,7 @@
 ## Monorepo Boundary
 
 - `apps/web` and `apps/api` communicate only over HTTP under `/api/<module>` (`GET /health` is the healthcheck). Do not add `packages/*` workspace packages; keep types in sync via `npm run api:types` (OpenAPI → `apps/web/src/shared/api/schema.d.ts`).
-- BroJS flags are not permissions. `apps/api` enforces entitlements and limits. Only `wb-mock` is forwarded as a development-only data source preference.
+- BroJS flags are not permissions. `apps/api` enforces entitlements and limits. `wb-mock` is a development-only data source preference. `ai-agent-charts` advertises chart support via `charts` in the agent request.
 
 ## Web (`apps/web/src`) — FSD-lite
 

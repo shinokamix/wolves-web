@@ -28,6 +28,7 @@ function displayTurn({ id, data, createdAt }: typeof turns.$inferSelect): Turn {
     createdAt: data.createdAt ?? createdAt.getTime() - (data.durationMs ?? 0),
     question: data.question,
     preamble: data.preamble,
+    charts: data.charts,
     answer: data.answer,
     durationMs: data.durationMs,
   };
@@ -47,11 +48,12 @@ export async function loadHistory(db: AppDb, shopId: string) {
   await reserveRequest(db, shopId);
   const [profile] = await db.select().from(memories).where(eq(memories.shopId, shopId));
   const previous = profile?.content ?? '';
-  const history = async (term?: string) =>
-    db
+  const history = async (term?: string) => {
+    const rows = await db
       .select({
         question: sql<string>`${turns.data}->>'question'`,
         answer: sql<string>`left(${turns.data}->>'answer', 1200)`,
+        charts: sql<Turn['charts']>`${turns.data}->'charts'`,
       })
       .from(turns)
       .where(
@@ -65,6 +67,22 @@ export async function loadHistory(db: AppDb, shopId: string) {
       )
       .orderBy(desc(turns.id))
       .limit(term ? 4 : 8);
+    return rows.map(({ question, answer, charts }) => {
+      const ranges = charts?.flatMap((chart) => chart.range ?? []) ?? [];
+      const chartPeriod = ranges.every((r) => r.from === ranges[0]?.from && r.to === ranges[0]?.to)
+        ? ranges[0]
+        : undefined;
+      for (const chart of charts ?? []) {
+        const total = chart.value === undefined ? '' : `, итог ${chart.value} ${chart.unit ?? ''}`;
+        const articles =
+          chart.articles && chart.articles.length > 1
+            ? ', артикулы ' + chart.articles.join(', ')
+            : '';
+        answer += `\n[Показан график «${chart.title}»${articles}${total}]`;
+      }
+      return { question, answer, chartPeriod };
+    });
+  };
   return { history, previous };
 }
 export async function saveTurn(

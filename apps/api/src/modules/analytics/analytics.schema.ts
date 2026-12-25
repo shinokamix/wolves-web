@@ -59,9 +59,9 @@ export type Metric = z.infer<typeof metric>;
 const date = z.string().refine((value) => z.iso.date().safeParse(value).success);
 export const period = {
   period: z
-    .enum(['latest', 'previous', 'all', 'range', '7d', '30d', '90d', '180d'])
+    .enum(['latest', 'previous', 'all', 'range', '7d', '14d', '30d', '90d', '180d'])
     .describe(
-      'latest — последняя завершённая неделя, previous — предпоследняя, 7d/30d/90d/180d — завершённые дни, all — 180 дней, range — даты включительно.',
+      'latest — последняя завершённая неделя, previous — предпоследняя, 7d/14d/30d/90d/180d — последние завершённые дни, all — 180 дней, range — даты включительно.',
     ),
   from: date.optional().describe('Начало периода YYYY-MM-DD для range.'),
   to: date.optional().describe('Конец периода YYYY-MM-DD для range.'),

@@ -1,3 +1,5 @@
 import type { paths } from '@/shared/api/schema';
 
-export type Turn = paths['/api/agent']['post']['responses'][200]['content']['application/json'];
+type AgentResponse = paths['/api/agent']['post']['responses'][200]['content'];
+export type Turn = AgentResponse['application/json'];
+export type AgentEvent = AgentResponse['text/x-ndjson'];

@@ -19,15 +19,15 @@ export function useShopQuery() {
   return useQuery({
     queryKey: SHOP_QUERY_KEY,
     queryFn: async () => {
-      const { data, error } = await api.GET('/api/shop');
-      if (error || !data) {
-        throw new Error(error?.error ?? 'Не удалось загрузить настройки магазина');
+      const { data } = await api.GET('/api/shop');
+      if (!data) {
+        throw new Error('Не удалось загрузить настройки магазина');
       }
       if (data.shop) return data.shop;
 
       const created = await api.PUT('/api/shop');
-      if (created.error || !created.data) {
-        throw new Error(created.error?.error ?? 'Не удалось создать магазин');
+      if (!created.data) {
+        throw new Error('Не удалось создать магазин');
       }
       return created.data.shop;
     },
@@ -41,18 +41,21 @@ export function useWbConnection() {
   return useMutation({
     gcTime: 0,
     retry: false,
+    networkMode: 'always',
     mutationFn: async (input: WbAction) => {
-      const { error } = await (
-        input.action === 'connect'
-          ? api.PUT('/api/shop/wb-token', { body: { token: input.token } })
-          : input.action === 'check'
-            ? api.POST('/api/shop/wb-token/check')
-            : api.DELETE('/api/shop/wb-token')
-      ).catch(() => {
-        throw new Error('Нет связи с сервером. Повторите попытку.');
-      });
-      if (error) throw new Error(error.details?.[0] ?? error.error ?? 'Ошибка подключения WB');
+      if (input.action === 'connect') {
+        await api.PUT('/api/shop/wb-token', { body: { token: input.token } });
+      } else if (input.action === 'check') {
+        await api.POST('/api/shop/wb-token/check');
+      } else {
+        await api.DELETE('/api/shop/wb-token');
+      }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: SHOP_QUERY_KEY }),
+    onSettled: (_, error, input) => {
+      if (!error || (input.action === 'check' && navigator.onLine)) {
+        return queryClient.invalidateQueries({ queryKey: SHOP_QUERY_KEY });
+      }
+      return undefined;
+    },
   });
 }

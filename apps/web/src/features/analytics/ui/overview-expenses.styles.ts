@@ -221,16 +221,4 @@ export const Details = styled(Dialog.Popup)`
     margin-top: 16px;
     font-size: 12px;
   }
-  .notice {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px;
-    font-size: 13px;
-  }
-  .error {
-    color: var(--danger);
-    background: var(--danger-bg);
-  }
 `;

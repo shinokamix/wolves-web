@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Form } from '@base-ui/react/form';
 import styled from '@emotion/styled';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
@@ -132,6 +133,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const queryClient = useQueryClient();
   const isRegister = mode === 'register';
 
   const validatePassword = (value: unknown) => {
@@ -173,6 +175,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
+      queryClient.clear();
       await navigate({ to: workspaceHome(), replace: true });
     } catch {
       setFormError('Сервер недоступен. Проверьте подключение и попробуйте снова');
@@ -250,20 +253,8 @@ export function AuthForm({ mode }: AuthFormProps) {
             }
           />
 
-          <Button
-            type="submit"
-            fullWidth
-            disabled={submitting}
-            focusableWhenDisabled
-            aria-busy={submitting}
-          >
-            {submitting
-              ? isRegister
-                ? 'Создаём аккаунт…'
-                : 'Входим…'
-              : isRegister
-                ? 'Зарегистрироваться'
-                : 'Войти'}
+          <Button type="submit" fullWidth loading={submitting} focusableWhenDisabled>
+            {isRegister ? 'Зарегистрироваться' : 'Войти'}
           </Button>
         </Form>
 

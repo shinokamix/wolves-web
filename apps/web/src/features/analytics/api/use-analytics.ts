@@ -16,11 +16,11 @@ export function useOverview(shopId: string, period: Period) {
     gcTime: 0,
     staleTime: 0,
     queryFn: async ({ signal }) => {
-      const { data, error } = await api.GET('/api/analytics/overview', {
+      const { data } = await api.GET('/api/analytics/overview', {
         params: { query: { period, profit } },
         signal,
       });
-      if (error || !data) throw new Error(error?.error ?? 'Не удалось получить показатели');
+      if (!data) throw new Error('Не удалось получить показатели');
       return { ...data, period };
     },
   });
@@ -34,15 +34,16 @@ export function useExpenseDetails(
 ) {
   return useQuery({
     queryKey: ['expenses', shopId, period, category, offset],
+    placeholderData: keepPreviousData,
     gcTime: 0,
     staleTime: 0,
     queryFn: async ({ signal }) => {
-      const { data, error } = await api.GET('/api/analytics/expenses', {
+      const { data } = await api.GET('/api/analytics/expenses', {
         params: { query: { period, category, offset } },
         signal,
       });
-      if (error || !data) throw new Error(error?.error ?? 'Не удалось получить операции');
-      return data;
+      if (!data) throw new Error('Не удалось получить операции');
+      return { ...data, offset };
     },
   });
 }
@@ -56,40 +57,39 @@ export function useProducts(shopId: string, period: Period) {
     placeholderData: keepPreviousData,
     gcTime: 0,
     queryFn: async ({ signal }) => {
-      const { data, error } = await api.GET('/api/analytics/products', {
+      const { data } = await api.GET('/api/analytics/products', {
         params: { query: { period } },
         signal,
       });
-      if (error || !data) throw new Error(error?.error ?? 'Не удалось загрузить товары');
+      if (!data) throw new Error('Не удалось загрузить товары');
       return data;
     },
   });
 }
 
-type Cost =
+export type Cost =
   paths['/api/analytics/products/costs']['put']['requestBody']['content']['application/json'];
 
 export function useCosts(shopId: string) {
   return useQuery({
     queryKey: ['product-costs', shopId],
     queryFn: async ({ signal }) => {
-      const { data, error } = await api.GET('/api/analytics/products/costs', { signal });
-      if (error || !data) throw new Error(error?.error ?? 'Не удалось загрузить себестоимость');
+      const { data } = await api.GET('/api/analytics/products/costs', { signal });
+      if (!data) throw new Error('Не удалось загрузить себестоимость');
       return data;
     },
     select: (rows) => new Map(rows.map((row) => [row.article, row.unitCost])),
   });
 }
 
-export function useSaveCost(shopId: string, onSaved: (article: string, failed: boolean) => void) {
+export function useSaveCost(shopId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (body: Cost) => {
-      const { data, error } = await api.PUT('/api/analytics/products/costs', { body });
-      if (error || !data) throw new Error(error?.error ?? 'Не удалось сохранить');
+      const { data } = await api.PUT('/api/analytics/products/costs', { body });
+      if (!data) throw new Error('Не удалось сохранить');
       return data;
     },
-    onSettled: (_, error, cost) => onSaved(cost.article, !!error),
     onSuccess: async (cost) => {
       void client.invalidateQueries({ queryKey: ['overview', shopId] });
       const queryKey = ['product-costs', shopId];

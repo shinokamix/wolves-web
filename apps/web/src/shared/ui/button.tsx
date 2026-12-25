@@ -7,9 +7,38 @@ type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 interface ButtonProps extends React.ComponentPropsWithoutRef<typeof BaseButton> {
   variant?: ButtonVariant;
   fullWidth?: boolean;
+  loading?: boolean;
 }
 
 const StyledButton = styled(BaseButton)`
+  &[data-loading] {
+    position: relative;
+    cursor: progress;
+    opacity: 1;
+    & > span {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      opacity: 0;
+    }
+    &::before {
+      content: '';
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: button-spin 700ms linear infinite;
+      }
+    }
+  }
+  @keyframes button-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -102,6 +131,24 @@ const StyledButton = styled(BaseButton)`
   }
 `;
 
-export function Button({ variant = 'primary', fullWidth = false, ...props }: ButtonProps) {
-  return <StyledButton data-variant={variant} data-full-width={fullWidth} {...props} />;
+export function Button({
+  variant = 'primary',
+  fullWidth = false,
+  loading = false,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
+  return (
+    <StyledButton
+      data-variant={variant}
+      data-full-width={fullWidth}
+      {...props}
+      disabled={disabled || loading}
+      data-loading={loading || undefined}
+      aria-busy={loading || props['aria-busy']}
+    >
+      {loading ? <span>{children}</span> : children}
+    </StyledButton>
+  );
 }

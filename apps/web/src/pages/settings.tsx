@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouteContext } from '@tanstack/react-router';
 import { SignOut } from '@phosphor-icons/react';
 import { useShopQuery, WbConnection } from '@/features/shop';
-import { Button } from '@/shared/ui';
+import { Button, LoadError, Skeleton } from '@/shared/ui';
 import { authClient } from '@/shared/api/auth-client';
 
 const Layout = styled.div`
@@ -46,20 +46,6 @@ const Layout = styled.div`
     font-size: 13px;
     color: var(--muted);
   }
-
-  .error-box {
-    max-width: 520px;
-    padding: 14px 16px;
-    background: var(--danger-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    color: var(--danger);
-    font-size: 13px;
-  }
 `;
 
 export default function SettingsPage() {
@@ -96,12 +82,7 @@ export default function SettingsPage() {
           <h2>Аккаунт</h2>
           <p className="sub">{user.email}</p>
         </div>
-        <Button
-          variant="secondary"
-          disabled={signingOut}
-          aria-busy={signingOut}
-          onClick={() => void handleSignOut()}
-        >
+        <Button variant="secondary" loading={signingOut} onClick={() => void handleSignOut()}>
           <SignOut size={16} />
           Выйти
         </Button>
@@ -112,19 +93,9 @@ export default function SettingsPage() {
         )}
       </section>
       {shopQuery.isPending ? (
-        <p className="sub">Загружаем настройки…</p>
+        <Skeleton role="status" aria-label="Загружаем настройки" style={{ height: 96 }} />
       ) : shopQuery.isError ? (
-        <div className="error-box" role="alert">
-          <span>{shopQuery.error.message}</span>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void shopQuery.refetch();
-            }}
-          >
-            Повторить
-          </Button>
-        </div>
+        <LoadError error={shopQuery.error} retry={() => void shopQuery.refetch()} />
       ) : (
         <WbConnection shop={shopQuery.data} />
       )}

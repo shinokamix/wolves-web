@@ -2,7 +2,8 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { Link } from '@tanstack/react-router';
 import { CaretDown, Check, Copy, WarningCircle } from '@phosphor-icons/react';
-import { Button, ChartCard, subtleGlassSurface } from '@/shared/ui';
+import { SessionExpired } from '@/shared/lib/request-error';
+import { Button, ChartCard, LoadError, Skeleton, subtleGlassSurface } from '@/shared/ui';
 import { isFeatureEnabled } from '@/shared/config';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -31,6 +32,41 @@ const Chat = styled.section`
   font-size: 15px;
   line-height: 1.6;
   overflow-wrap: anywhere;
+  .loading,
+  .chat-notice {
+    width: var(--chat-width);
+    margin: auto;
+  }
+  .loading {
+    display: grid;
+    gap: 24px;
+    flex: 1;
+    grid-template-rows: auto 1fr auto;
+    margin-block: 24px 0;
+    overflow: hidden;
+  }
+  .loading > div {
+    border-radius: var(--radius-panel);
+  }
+  .loading > :first-child {
+    width: 52%;
+    height: 46px;
+    justify-self: end;
+  }
+  .loading > :nth-child(2) {
+    width: 78%;
+    height: min(96px, 100%);
+  }
+  .loading > :last-child {
+    height: 48px;
+  }
+  .chat-notice {
+    padding: 16px 0;
+  }
+  .error-message a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
   .history {
     position: relative;
     display: flex;
@@ -301,6 +337,18 @@ const Chat = styled.section`
   }
 `;
 
+export function ChatSkeleton() {
+  return (
+    <Chat data-slot="agent-chat">
+      <div className="loading" role="status" aria-label="Загружаем диалог">
+        <Skeleton />
+        <Skeleton />
+        <Skeleton />
+      </div>
+    </Chat>
+  );
+}
+
 function Timestamp({ at }: { at?: number }) {
   if (!at) return null;
   const date = new Date(at);
@@ -419,7 +467,7 @@ const MessageRow = React.memo(function MessageRow({
   );
 });
 
-type Attempt = { status?: string; question: string; createdAt: number; error: string | null };
+type Attempt = { status?: string; question: string; createdAt: number; error: Error | null };
 
 function AttemptRow({ attempt }: { attempt: Attempt }) {
   return (
@@ -428,7 +476,10 @@ function AttemptRow({ attempt }: { attempt: Attempt }) {
       {attempt.error ? (
         <div className="reply error-message" role="alert" data-enter="">
           <WarningCircle size={16} weight="fill" aria-hidden="true" />
-          <span>{attempt.error}</span>
+          <span>
+            {attempt.error.message}{' '}
+            {attempt.error instanceof SessionExpired && <Link to="/login">Войти</Link>}
+          </span>
         </div>
       ) : (
         <div className="waiting" role="status">
@@ -573,9 +624,14 @@ export function AgentChat({ shopId }: { shopId: string }) {
     setDraft('');
     ask.mutate(question.trim(), { onError: () => setDraft(question) });
   }
-  if (chat.isPending) return <p>Загружаем диалог…</p>;
-  if (chat.isError)
-    return <Button onClick={() => void chat.refetch()}>Повторить загрузку диалога</Button>;
+  if (chat.isPending) return <ChatSkeleton />;
+  const notice = chat.isError && (
+    <div className="chat-notice">
+      <LoadError error={chat.error} retry={() => void chat.refetch()} />
+    </div>
+  );
+  if (!chat.data || chat.error instanceof SessionExpired)
+    return <Chat data-slot="agent-chat">{notice}</Chat>;
   const turns = chat.data.turns;
   const attempt =
     ask.isPending || (ask.isError && ask.error.name !== 'AbortError')
@@ -583,12 +639,13 @@ export function AgentChat({ shopId }: { shopId: string }) {
           status,
           question: ask.variables,
           createdAt: ask.submittedAt,
-          error: ask.error?.message ?? null,
+          error: ask.error,
         }
       : null;
   const empty = !turns.length && !attempt;
   return (
     <Chat aria-label="AI-аналитик" data-slot="agent-chat" data-empty={empty}>
+      {notice}
       {empty ? (
         <div className="welcome">
           <h1>{chat.data.aiEnabled ? 'Что разберём сегодня?' : 'Данные магазина'}</h1>

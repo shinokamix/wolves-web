@@ -1,3 +1,4 @@
+import React from 'react';
 import {
   Outlet,
   createRootRoute,
@@ -128,6 +129,13 @@ export function createAppRouter() {
     routeTree,
     basepath: appBase(),
     defaultErrorComponent: RouteError,
+    defaultPendingMs: 300,
+    defaultPendingMinMs: 0,
+    defaultPendingComponent: () => (
+      <div role="status" style={{ textAlign: 'center', marginTop: '40vh', color: 'var(--muted)' }}>
+        Загрузка…
+      </div>
+    ),
     defaultNotFoundComponent: NotFoundPage,
   });
 }

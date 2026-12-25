@@ -1,11 +1,12 @@
 import React from 'react';
+import { useIsMobile } from '@/shared/lib/use-is-mobile';
 import { Dialog } from '@base-ui/react/dialog';
+import { useLocation } from '@tanstack/react-router';
 import { css, Global } from '@emotion/react';
 import { SidebarSimple, X } from '@phosphor-icons/react';
 
 const SIDEBAR_COOKIE = 'sidebar_state';
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
-const MOBILE_BREAKPOINT = 768;
 
 type SidebarContextValue = {
   open: boolean;
@@ -32,23 +33,6 @@ function readSidebarOpen(): boolean {
     return true;
   }
   return entry.slice(SIDEBAR_COOKIE.length + 1) === 'true';
-}
-
-function useIsMobile(): boolean {
-  const [isMobile, setIsMobile] = React.useState(() => window.innerWidth < MOBILE_BREAKPOINT);
-
-  React.useEffect(() => {
-    const media = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const update = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    };
-
-    media.addEventListener('change', update);
-    update();
-    return () => media.removeEventListener('change', update);
-  }, []);
-
-  return isMobile;
 }
 
 const sidebarStyles = css`
@@ -197,12 +181,17 @@ const sidebarStyles = css`
     background: var(--bg);
   }
 
-  [data-slot='sidebar-inset'] > [data-sidebar='trigger'] {
-    position: sticky;
-    top: 4px;
-    z-index: 5;
-    margin: 4px 8px 0;
-    background: var(--bg);
+  @media (max-width: 767px) {
+    [data-slot='sidebar-wrapper'] {
+      flex-direction: column;
+    }
+
+    [data-slot='sidebar-mobile-header'] {
+      display: flex;
+      flex: none;
+      padding: calc(2px + env(safe-area-inset-top)) 8px 2px;
+      border-bottom: 1px solid var(--border);
+    }
   }
 
   [data-slot='sidebar-backdrop'] {
@@ -371,11 +360,22 @@ export function SidebarTrigger() {
 
 export function SidebarInset({ children }: { children: React.ReactNode }) {
   const { isMobile } = useSidebar();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const content = React.useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    if (isMobile) content.current?.scrollTo(0, 0);
+  }, [isMobile, pathname]);
   return (
-    <main data-slot="sidebar-inset">
-      {isMobile && <SidebarTrigger />}
-      {children}
-    </main>
+    <>
+      {isMobile && (
+        <header data-slot="sidebar-mobile-header">
+          <SidebarTrigger />
+        </header>
+      )}
+      <main ref={content} data-slot="sidebar-inset">
+        {children}
+      </main>
+    </>
   );
 }
 

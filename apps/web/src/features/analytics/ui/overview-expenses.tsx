@@ -3,7 +3,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Backdrop, Details, ExpensePanel } from './overview-expenses.styles';
 import { CaretRight, X } from '@phosphor-icons/react';
 import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
-import { Button, Hint } from '@/shared/ui';
+import { Button, Hint, LoadError, Skeleton } from '@/shared/ui';
 import {
   useExpenseDetails,
   type Overview,
@@ -18,32 +18,21 @@ function OperationList({ shopId, period, category }: Selection) {
   const query = useExpenseDetails(shopId, period, category, offset);
   if (query.isPending)
     return (
-      <p className="caption" role="status">
-        Загружаем исходные операции…
-      </p>
+      <Skeleton
+        role="status"
+        aria-label="Загружаем операции"
+        style={{ height: 'min(52dvh, 360px)' }}
+      />
     );
-  if (query.isError)
-    return (
-      <div className="notice error" role="alert">
-        {query.error.message}
-        <Button
-          variant="secondary"
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          Повторить
-        </Button>
-      </div>
-    );
-  const { operations, total, totalKopecks, pageSize } = query.data;
+  if (query.isError) return <LoadError error={query.error} retry={() => void query.refetch()} />;
+  const { operations, total, totalKopecks, pageSize, offset: displayedOffset } = query.data;
   const excluded = category === 'unclassified';
   return (
     <>
       <p className="caption">
         Операций: {total} · {formatRubExact(excluded ? -totalKopecks : totalKopecks)}
       </p>
-      <div className="scroll">
+      <div className="scroll" key={displayedOffset}>
         <table>
           <thead>
             <tr>
@@ -76,11 +65,12 @@ function OperationList({ shopId, period, category }: Selection) {
       ) : total > pageSize || offset > 0 ? (
         <div className="pager">
           <span>
-            Операции {offset + 1}–{offset + operations.length} из {total}
+            Операции {displayedOffset + 1}–{displayedOffset + operations.length} из {total}
           </span>
           <div className="actions">
             <Button
               variant="secondary"
+              loading={query.isPlaceholderData && offset < displayedOffset}
               disabled={offset === 0 || query.isFetching}
               onClick={() => setOffset(Math.max(0, offset - pageSize))}
             >
@@ -88,6 +78,7 @@ function OperationList({ shopId, period, category }: Selection) {
             </Button>
             <Button
               variant="secondary"
+              loading={query.isPlaceholderData && offset > displayedOffset}
               disabled={offset + operations.length >= total || query.isFetching}
               onClick={() => setOffset(offset + pageSize)}
             >

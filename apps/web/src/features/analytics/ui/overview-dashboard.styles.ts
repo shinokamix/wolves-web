@@ -22,6 +22,10 @@ export const Dashboard = styled(AnalyticsLayout)`
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
+  .metric-skeleton {
+    height: clamp(170px, 29cqw, 285px);
+    border-radius: var(--radius-panel);
+  }
   .tiles footer b {
     white-space: nowrap;
   }

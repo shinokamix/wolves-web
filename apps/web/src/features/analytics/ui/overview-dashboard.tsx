@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { TShirt } from '@phosphor-icons/react';
-import { Button } from '@/shared/ui';
+import { LoadError, Skeleton } from '@/shared/ui';
 import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
 import { useOverview } from '../api/use-analytics';
 import { OverviewMetrics } from './overview-metrics';
@@ -29,16 +29,13 @@ export function OverviewDashboard({ shopId }: { shopId: string }) {
         }
       />
       {query.isPending ? (
-        <p className="caption" role="status">
-          Получаем показатели…
-        </p>
-      ) : query.isError ? (
-        <div className="error-box" role="alert">
-          {query.error.message}
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Повторить
-          </Button>
+        <div className="tiles" role="status" aria-label="Загружаем показатели">
+          {[1, 2, 3, 4].map((key) => (
+            <Skeleton key={key} className="metric-skeleton" />
+          ))}
         </div>
+      ) : query.isError ? (
+        <LoadError error={query.error} retry={() => void query.refetch()} />
       ) : !query.data.hasData ? (
         <p className="caption">За этот период нет операций.</p>
       ) : (

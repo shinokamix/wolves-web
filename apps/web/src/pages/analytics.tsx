@@ -2,7 +2,7 @@ import React from 'react';
 import styled from '@emotion/styled';
 import { OverviewDashboard, ProductsTable } from '@/features/analytics';
 import { useShopQuery, isWbConnected, WbConnection } from '@/features/shop';
-import { Button } from '@/shared/ui';
+import { LoadError, Skeleton } from '@/shared/ui';
 
 const Dashboard = styled.div`
   h1 {
@@ -10,22 +10,6 @@ const Dashboard = styled.div`
     font-weight: 500;
     font-size: 32px;
     letter-spacing: -0.045em;
-  }
-  .sub {
-    margin: 0;
-    color: var(--muted);
-    font-size: 13px;
-  }
-  .error-box {
-    padding: 14px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    background: var(--danger-bg);
-    color: var(--danger);
-    border-radius: var(--radius);
   }
 `;
 
@@ -52,19 +36,9 @@ function AnalyticsPage({
     <Dashboard>
       <h1>{title}</h1>
       {shopQuery.isPending ? (
-        <p className="sub">Загружаем данные магазина…</p>
+        <Skeleton role="status" aria-label="Загружаем данные магазина" style={{ height: 96 }} />
       ) : shopQuery.isError ? (
-        <div className="error-box" role="alert">
-          <span>{shopQuery.error.message}</span>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void shopQuery.refetch();
-            }}
-          >
-            Повторить
-          </Button>
-        </div>
+        <LoadError error={shopQuery.error} retry={() => void shopQuery.refetch()} />
       ) : (
         <WbConnection shop={shopQuery.data} />
       )}

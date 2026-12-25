@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
 import { workspaceHome } from '@/shared/config';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { CaretDown, X } from '@phosphor-icons/react';
+import { SessionExpired } from '@/shared/lib/request-error';
 import { Button, TextField } from '@/shared/ui';
 import { useWbConnection, type ShopDto } from '../api/use-shop';
 import { Actions, Backdrop, Panel, Popup } from './wb-connection.styles';
@@ -15,7 +16,9 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
   const connection = useWbConnection();
   const [modal, setModal] = useState<Modal | null>(null);
   const [token, setToken] = useState('');
-  const [notice, setNotice] = useState<{ role: 'status' | 'alert'; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ role: 'status' | 'alert'; text: React.ReactNode } | null>(
+    null,
+  );
   const feedback = notice && <p role={notice.role}>{notice.text}</p>;
   const expires = shop.wbTokenExpiresAt ? new Date(shop.wbTokenExpiresAt) : null;
   const remaining = expires ? expires.getTime() - Date.now() : Infinity;
@@ -46,7 +49,18 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
         if (action === 'disconnect')
           setNotice({ role: 'status', text: 'Токен удалён из магазина.' });
       },
-      onError: (reason) => setNotice({ role: 'alert', text: reason.message }),
+      onError: (reason) =>
+        setNotice({
+          role: 'alert',
+          text:
+            reason instanceof SessionExpired ? (
+              <>
+                {reason.message} <Link to="/login">Войти</Link>
+              </>
+            ) : (
+              reason.message
+            ),
+        }),
       onSettled: () => connection.reset(),
     });
   }
@@ -73,7 +87,12 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
         </div>
         {expires ? (
           <Menu.Root>
-            <Button variant="secondary" render={<Menu.Trigger />} disabled={pending}>
+            <Button
+              variant="secondary"
+              render={<Menu.Trigger />}
+              disabled={pending}
+              loading={pending && !modal}
+            >
               Управление <CaretDown size={14} />
             </Button>
             <Menu.Portal>
@@ -171,12 +190,12 @@ export function WbConnection({ shop }: { shop: ShopDto }) {
                   Отмена
                 </Button>
                 {removing ? (
-                  <Button className="remove" type="submit" disabled={pending}>
-                    {pending ? 'Отключаем…' : 'Отключить'}
+                  <Button className="remove" type="submit" loading={pending}>
+                    Отключить
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={pending || !token.trim()}>
-                    {pending ? 'Проверяем…' : expires ? 'Заменить' : 'Подключить'}
+                  <Button type="submit" loading={pending} disabled={!token.trim()}>
+                    {expires ? 'Заменить' : 'Подключить'}
                   </Button>
                 )}
               </footer>

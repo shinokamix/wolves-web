@@ -1,8 +1,9 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { AgentChat } from '@/features/agent';
+import { AgentChat, ChatSkeleton } from '@/features/agent';
 import { useShopQuery, isWbConnected, WbConnection } from '@/features/shop';
-import { Button } from '@/shared/ui';
+import { SessionExpired } from '@/shared/lib/request-error';
+import { LoadError } from '@/shared/ui';
 
 const Setup = styled.section`
   width: min(100%, 480px);
@@ -13,19 +14,11 @@ const Setup = styled.section`
 export default function AgentPage() {
   const shop = useShopQuery();
 
-  if (shop.isError)
+  if (shop.isPending) return <ChatSkeleton />;
+  if (shop.isError && (!shop.data || shop.error instanceof SessionExpired))
     return (
       <Setup>
-        <p role="alert">Не удалось загрузить данные магазина.</p>
-        <Button variant="secondary" onClick={() => void shop.refetch()}>
-          Повторить
-        </Button>
-      </Setup>
-    );
-  if (shop.isPending)
-    return (
-      <Setup>
-        <p role="status">Загружаем данные…</p>
+        <LoadError error={shop.error} retry={() => void shop.refetch()} />
       </Setup>
     );
   if (!isWbConnected(shop.data))

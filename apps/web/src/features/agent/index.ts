@@ -1,1 +1,1 @@
-export { AgentChat } from './ui/agent-chat';
+export { AgentChat, ChatSkeleton } from './ui/agent-chat';

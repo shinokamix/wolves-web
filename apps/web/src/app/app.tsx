@@ -1,3 +1,4 @@
+import { ConnectionStatus } from './connection-status';
 import React, { useLayoutEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Tooltip } from '@base-ui/react/tooltip';
@@ -38,6 +39,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <GlobalStyles />
+      <ConnectionStatus />
       <Tooltip.Provider delay={200}>
         <RouterProvider router={router} />
       </Tooltip.Provider>

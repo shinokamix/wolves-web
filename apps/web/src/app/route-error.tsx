@@ -44,7 +44,7 @@ export function RouteError() {
           <p>Попробуйте ещё раз или вернитесь на главную.</p>
         </div>
         <div className="actions">
-          <Button disabled={retrying} aria-busy={retrying} onClick={() => void router.invalidate()}>
+          <Button loading={retrying} onClick={() => void router.invalidate()}>
             Повторить
           </Button>
           <Button variant="secondary" nativeButton={false} render={<Link to="/" />}>

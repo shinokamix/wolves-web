@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import styled from '@emotion/styled';
 import { ArrowUp, Stop } from '@phosphor-icons/react';
+import { useOnline } from '@/shared/lib/use-online';
 import { Button, subtleGlassSurface } from '@/shared/ui';
 
 const Composer = styled.form`
@@ -74,7 +75,8 @@ type PromptInputProps = {
 export function PromptInput({ pending, onStop, draft, onChange, onSend }: PromptInputProps) {
   const input = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
-  const disabled = pending || !draft.trim();
+  const online = useOnline();
+  const disabled = !online || pending || !draft.trim();
 
   useLayoutEffect(() => {
     const field = input.current;
@@ -98,7 +100,7 @@ export function PromptInput({ pending, onStop, draft, onChange, onSend }: Prompt
         rows={1}
         maxLength={800}
         aria-label="Вопрос аналитику"
-        placeholder="Спросите что угодно…"
+        placeholder={online ? 'Спросите что угодно…' : 'Напишите вопрос, пока нет сети…'}
         value={draft}
         readOnly={pending}
         onChange={(event) => onChange(event.target.value)}
@@ -132,7 +134,11 @@ export function PromptInput({ pending, onStop, draft, onChange, onSend }: Prompt
           <Stop size={15} weight="fill" />
         </Button>
       ) : (
-        <Button type="submit" aria-label="Отправить" disabled={disabled}>
+        <Button
+          type="submit"
+          aria-label={online ? 'Отправить' : 'Для отправки нужен интернет'}
+          disabled={disabled}
+        >
           <ArrowUp size={16} weight="bold" />
         </Button>
       )}

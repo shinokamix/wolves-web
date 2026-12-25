@@ -1,12 +1,15 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Drawer } from '@base-ui/react/drawer';
 import { Input } from '@base-ui/react/input';
-import { ArrowDown, ArrowUp, MagnifyingGlass } from '@phosphor-icons/react';
-import { Button } from '@/shared/ui';
+import { ArrowClockwise, ArrowDown, ArrowUp, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { Button, LoadError, Skeleton } from '@/shared/ui';
+import { useIsMobile } from '@/shared/lib/use-is-mobile';
+import { SessionExpired } from '@/shared/lib/request-error';
 import { formatDateRange, formatRub, formatRubExact } from '@/shared/lib/format';
-import { useCosts, useProducts, useSaveCost, type Product } from '../api/use-analytics';
+import { useCosts, useProducts, useSaveCost, type Cost, type Product } from '../api/use-analytics';
 import { AnalyticsHeader } from './analytics-header';
-import { Products } from './products-table.styles';
+import { Products, Sheet, SheetBackdrop, SheetViewport } from './products-table.styles';
 
 const columns = [
   ['sales', 'Продажи'],
@@ -16,6 +19,8 @@ const columns = [
   ['profit', 'Прибыль'],
 ] as const;
 type Column = (typeof columns)[number][0];
+const mobileColumns = columns.filter(([key]) => key === 'sales' || key === 'profit');
+
 const filters = [
   [undefined, 'Все'],
   ['missing', 'Без себестоимости'],
@@ -23,24 +28,29 @@ const filters = [
 ] as const;
 const rubles = (value: number) => (value % 100 ? formatRubExact(value) : formatRub(value));
 
+type Edit = Cost & { error?: Error };
+
 function CostInput({
-  shopId,
   article,
   cost,
-  onSaved,
+  edit,
+  save,
+  discard,
 }: {
-  shopId: string;
   article: string;
   cost: number | null;
-  onSaved: (article: string, failed: boolean) => void;
+  edit?: Edit;
+  save: (cost: Cost) => void;
+  discard: () => void;
 }) {
-  const save = useSaveCost(shopId, onSaved);
+  const pending = !!edit && !edit.error;
+  const displayed = edit ? edit.unitCost : cost;
   const input = useRef<HTMLInputElement>(null);
   const cancelled = useRef(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
-  const original = cost === null ? '' : String(cost / 100).replace('.', ',');
+  const original = displayed === null ? '' : String(displayed / 100).replace('.', ',');
 
   useLayoutEffect(() => {
     if (editing) input.current?.select();
@@ -54,8 +64,10 @@ function CostInput({
       return;
     }
     setInvalid(false);
-    if (cost === unitCost) setDraft(null);
-    else save.mutate({ article, unitCost }, { onSettled: () => setDraft(null) });
+    setDraft(null);
+    if (cost === unitCost) {
+      if (edit) discard();
+    } else if (!edit || edit.unitCost !== unitCost) save({ article, unitCost });
   }
   return (
     <>
@@ -63,12 +75,12 @@ function CostInput({
         ref={input}
         className="cost"
         aria-label={`Себестоимость ${article}, ₽ за штуку`}
-        aria-invalid={invalid}
-        aria-busy={save.isPending}
+        aria-invalid={invalid || !!edit?.error}
+        aria-busy={pending}
         inputMode="decimal"
-        placeholder="Добавить"
-        disabled={save.isPending}
-        value={draft ?? (cost === null ? '' : rubles(cost))}
+        placeholder={edit && displayed === null ? 'Очистить' : 'Добавить'}
+        disabled={pending}
+        value={draft ?? (displayed === null ? '' : rubles(displayed))}
         onFocus={() => {
           setEditing(true);
           setDraft(draft ?? original);
@@ -80,6 +92,7 @@ function CostInput({
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             cancelled.current = true;
+            if (edit) discard();
             setDraft(null);
             setInvalid(false);
           }
@@ -91,6 +104,34 @@ function CostInput({
           cancelled.current = false;
         }}
       />
+      {pending && <small role="status">{navigator.onLine ? 'Сохранение…' : 'Ждём сеть…'}</small>}
+      {edit?.error && !invalid && (draft === null || draft === original) && (
+        <div className="cost-error" role="alert" title={edit.error.message}>
+          {edit.error instanceof SessionExpired ? (
+            <Link to="/login">Войти снова</Link>
+          ) : (
+            <>
+              Не сохранено
+              <Button
+                variant="ghost"
+                aria-label="Повторить"
+                title="Повторить сохранение"
+                onClick={() => save(edit)}
+              >
+                <ArrowClockwise size={14} />
+              </Button>
+            </>
+          )}
+          <Button
+            variant="ghost"
+            aria-label="Отменить"
+            title="Отменить изменение"
+            onClick={discard}
+          >
+            <X size={14} />
+          </Button>
+        </div>
+      )}
       {invalid && <small role="alert">От 0 до 21 474 836,47 ₽</small>}
     </>
   );
@@ -99,21 +140,21 @@ function CostInput({
 type Filter = (typeof filters)[number][0];
 type Sort = { key: Column; asc: boolean };
 
-function getProductRows(
-  products: Product[],
-  costs: Map<string, number | null> | undefined,
-  search: string,
-  filter: Filter,
-  sort: Sort,
-) {
+function productRow(product: Product, unitCost: number | null) {
+  const profit = unitCost === null ? null : product.payout - unitCost * product.quantity;
+  return { ...product, unitCost, profit };
+}
+type Row = ReturnType<typeof productRow>;
+
+function profitClass(profit: number | null) {
+  if (!profit) return undefined;
+  return profit < 0 ? 'loss' : 'gain';
+}
+
+function getProductRows(products: Row[], search: string, filter: Filter, sort: Sort) {
   const term = search.trim().toLowerCase();
   const rows = products
     .filter((row) => row.article.toLowerCase().includes(term))
-    .map((row) => {
-      const unitCost = costs?.get(row.article) ?? null;
-      const profit = unitCost === null ? null : row.payout - unitCost * row.quantity;
-      return { ...row, unitCost, profit };
-    })
     .filter((row) => {
       if (filter === 'missing') return row.unitCost === null;
       if (filter === 'loss') return row.profit !== null && row.profit < 0;
@@ -137,17 +178,47 @@ export function ProductsTable({ shopId }: { shopId: string }) {
   const [sort, setSort] = useState<Sort>({ key: 'sales', asc: false });
   const products = useProducts(shopId, period);
   const costs = useCosts(shopId);
-  const error = products.error ?? costs.error;
+  const loadError = products.error ?? costs.error;
   const data = products.data;
-  const rows = getProductRows(data?.rows ?? [], costs.data, search, filter, sort);
+  const mobile = useIsMobile();
+  const [drawer] = useState(() => Drawer.createHandle<string>());
+  const visibleColumns = mobile ? mobileColumns : columns;
+  const allRows = (data?.rows ?? []).map((row) =>
+    productRow(row, costs.data?.get(row.article) ?? null),
+  );
+  const rows = getProductRows(allRows, search, filter, sort);
   const loading = products.isPending || costs.isPending;
-  const [failed, setFailed] = useState<string[]>([]);
-  function onSaved(article: string, hasError: boolean) {
-    setFailed((previous) => {
-      const remaining = previous.filter((item) => item !== article);
-      return hasError ? [...remaining, article] : remaining;
-    });
+  const mutation = useSaveCost(shopId);
+  const [edits, setEdits] = useState<Edit[]>([]);
+  function discard(article: string) {
+    setEdits((previous) => previous.filter((edit) => edit.article !== article));
   }
+  async function save({ article, unitCost }: Cost) {
+    const cost = { article, unitCost };
+    setEdits((previous) => [...previous.filter((edit) => edit.article !== article), cost]);
+    try {
+      await mutation.mutateAsync(cost);
+      discard(article);
+    } catch (reason) {
+      const error =
+        reason instanceof Error ? reason : new Error('Не удалось сохранить себестоимость.');
+      setEdits((previous) =>
+        previous.map((edit) => (edit.article === article ? { ...cost, error } : edit)),
+      );
+    }
+  }
+  function costInput(row: Row) {
+    return (
+      <CostInput
+        edit={edits.find((edit) => edit.article === row.article)}
+        save={(cost) => void save(cost)}
+        discard={() => discard(row.article)}
+        article={row.article}
+        cost={row.unitCost}
+      />
+    );
+  }
+
   return (
     <Products>
       <AnalyticsHeader
@@ -194,27 +265,27 @@ export function ProductsTable({ shopId }: { shopId: string }) {
           ))}
         </div>
       </div>
-      {failed.length > 0 && (
-        <div className="error-box" role="alert">
-          Не удалось сохранить себестоимость для {failed.join(', ')}.
-          <Button variant="ghost" onClick={() => setFailed([])}>
-            Закрыть
-          </Button>
-        </div>
+      {edits.map(
+        (edit) =>
+          edit.error &&
+          !rows.some((row) => row.article === edit.article) && (
+            <div className="error-box" key={edit.article}>
+              {edit.article}
+              <LoadError error={edit.error} retry={() => void save(edit)} />
+              <Button variant="ghost" onClick={() => discard(edit.article)}>
+                Отменить
+              </Button>
+            </div>
+          ),
       )}
-      {error ? (
-        <div className="error-box" role="alert">
-          {error.message}
-          <Button
-            variant="secondary"
-            onClick={() => {
-              if (products.error) void products.refetch();
-              if (costs.error) void costs.refetch();
-            }}
-          >
-            Повторить
-          </Button>
-        </div>
+      {loadError ? (
+        <LoadError
+          error={loadError}
+          retry={() => {
+            if (products.error) void products.refetch();
+            if (costs.error) void costs.refetch();
+          }}
+        />
       ) : (
         <>
           <div className="scroll">
@@ -225,7 +296,7 @@ export function ProductsTable({ shopId }: { shopId: string }) {
               <thead>
                 <tr>
                   <th scope="col">Товар</th>
-                  {columns.map(([key, label]) => (
+                  {visibleColumns.map(([key, label]) => (
                     <th
                       scope="col"
                       key={key}
@@ -253,18 +324,18 @@ export function ProductsTable({ shopId }: { shopId: string }) {
                   Array.from({ length: 8 }, (_, i) => (
                     <tr key={i} aria-hidden="true" className="skeleton">
                       <th>
-                        <span />
+                        <Skeleton />
                       </th>
-                      {columns.map(([key]) => (
+                      {visibleColumns.map(([key]) => (
                         <td key={key}>
-                          <span />
+                          <Skeleton />
                         </td>
                       ))}
                     </tr>
                   ))
                 ) : !rows.length ? (
                   <tr>
-                    <td className="empty" colSpan={columns.length + 1}>
+                    <td className="empty" colSpan={visibleColumns.length + 1}>
                       <span role="status">
                         {data?.rows.length
                           ? filter === 'missing' && !search.trim()
@@ -277,30 +348,31 @@ export function ProductsTable({ shopId }: { shopId: string }) {
                 ) : (
                   rows.map((row) => (
                     <tr key={row.article}>
-                      <th scope="row">{row.article}</th>
+                      <th scope="row">
+                        {mobile ? (
+                          <Drawer.Trigger
+                            className="product-trigger"
+                            handle={drawer}
+                            payload={row.article}
+                          >
+                            {row.article}
+                          </Drawer.Trigger>
+                        ) : (
+                          row.article
+                        )}
+                      </th>
                       <td>
                         {rubles(row.sales)}
                         <small>{row.quantity} шт.</small>
                       </td>
-                      <td>{rubles(row.expenses)}</td>
-                      <td>{rubles(row.payout)}</td>
-                      <td>
-                        <CostInput
-                          onSaved={onSaved}
-                          shopId={shopId}
-                          article={row.article}
-                          cost={row.unitCost}
-                        />
-                      </td>
-                      <td
-                        className={
-                          row.profit === null || row.profit === 0
-                            ? undefined
-                            : row.profit < 0
-                              ? 'loss'
-                              : 'gain'
-                        }
-                      >
+                      {!mobile && (
+                        <>
+                          <td>{rubles(row.expenses)}</td>
+                          <td>{rubles(row.payout)}</td>
+                          <td>{costInput(row)}</td>
+                        </>
+                      )}
+                      <td className={profitClass(row.profit)}>
                         {row.profit === null ? '—' : rubles(row.profit)}
                       </td>
                     </tr>
@@ -309,6 +381,64 @@ export function ProductsTable({ shopId }: { shopId: string }) {
               </tbody>
             </table>
           </div>
+          {mobile && data && (
+            <Drawer.Root handle={drawer}>
+              {({ payload }) => {
+                const row = allRows.find((item) => item.article === payload);
+                if (!row) return null;
+                return (
+                  <Drawer.Portal>
+                    <SheetBackdrop />
+                    <Drawer.VirtualKeyboardProvider>
+                      <SheetViewport>
+                        <Sheet>
+                          <header>
+                            <Drawer.Title>{row.article}</Drawer.Title>
+                            <Drawer.Description>
+                              {formatDateRange(data.from, data.to)}
+                            </Drawer.Description>
+                            <Drawer.Close aria-label="Закрыть">
+                              <X size={18} />
+                            </Drawer.Close>
+                          </header>
+                          <Drawer.Content>
+                            <dl>
+                              <div>
+                                <dt>Продажи</dt>
+                                <dd>{rubles(row.sales)}</dd>
+                              </div>
+                              <div>
+                                <dt>Продано</dt>
+                                <dd>{row.quantity} шт.</dd>
+                              </div>
+                              <div>
+                                <dt>Расходы WB</dt>
+                                <dd>{rubles(row.expenses)}</dd>
+                              </div>
+                              <div>
+                                <dt>К выплате</dt>
+                                <dd>{rubles(row.payout)}</dd>
+                              </div>
+                            </dl>
+                            <div className="price">
+                              <span>Себестоимость за шт.</span>
+                              {costInput(row)}
+                            </div>
+                            <div className="total">
+                              Прибыль
+                              <strong className={profitClass(row.profit)}>
+                                {row.profit === null ? '—' : rubles(row.profit)}
+                              </strong>
+                            </div>
+                          </Drawer.Content>
+                        </Sheet>
+                      </SheetViewport>
+                    </Drawer.VirtualKeyboardProvider>
+                  </Drawer.Portal>
+                );
+              }}
+            </Drawer.Root>
+          )}
           <p className="caption note">
             Продажи указаны за вычетом возвратов. Прибыль рассчитана до налогов и общих расходов
             магазина. Себестоимость за штуку применяется ко всем периодам.

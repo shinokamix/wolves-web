@@ -36,3 +36,9 @@ it('rejects a repeated page instead of double counting its sales', async () => {
   const wb = createWbClient('token', new AbortController().signal, false);
   await expect(wb.getFinancialOperations(period)).rejects.toMatchObject({ status: 502 });
 });
+
+it('reports truncated WB JSON as a bad gateway response', async () => {
+  vi.stubGlobal('fetch', async () => new Response('[{"reportId":15,"rrdId":'));
+  const wb = createWbClient('token', new AbortController().signal, false);
+  await expect(wb.getFinancialOperations(period)).rejects.toMatchObject({ status: 502 });
+});

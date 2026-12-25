@@ -110,9 +110,9 @@ async function fetchPage(
   const text = await response.text().catch(() => {
     throw new HttpError(503, 'Связь с WB прервалась.');
   });
-  const rows: unknown = JSON.parse(
-    text,
-    (key: string, value: unknown, context?: { source?: string }) => {
+  let rows: unknown;
+  try {
+    rows = JSON.parse(text, (key: string, value: unknown, context?: { source?: string }) => {
       if (
         (key === 'rrdId' || key === 'reportId') &&
         typeof value === 'number' &&
@@ -120,8 +120,11 @@ async function fetchPage(
       )
         return context?.source;
       return value;
-    },
-  );
+    });
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new HttpError(502, 'WB вернул некорректные операции.');
+  }
   const parsed = z.array(rowSchema).min(1).max(100000).safeParse(rows);
   if (!parsed.success) throw new HttpError(502, 'WB вернул некорректные операции.');
   return parsed.data;

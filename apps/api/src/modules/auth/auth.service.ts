@@ -47,6 +47,7 @@ export function createAuth(options: { db: AppDb; trustedOrigins: string[] }) {
             defaultCookieAttributes: {
               sameSite: 'none' as const,
               secure: true,
+              partitioned: true,
             },
           }
         : {}),

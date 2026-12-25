@@ -7,6 +7,13 @@ const apiRoot = fileURLToPath(new URL('./apps/api', import.meta.url));
 
 export default defineConfig({
   test: {
+    coverage: {
+      enabled: true,
+      provider: 'v8',
+      reporter: ['lcov', 'text'],
+      include: ['apps/*/src/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],
+      exclude: ['**/*.d.ts', '**/*.test.*'],
+    },
     passWithNoTests: true,
     reporters: [
       'default',
@@ -35,7 +42,7 @@ export default defineConfig({
           name: 'web',
           root: webRoot,
           include: ['src/**/*.test.{ts,tsx}'],
-          environment: 'node',
+          environment: 'jsdom',
         },
       },
       {

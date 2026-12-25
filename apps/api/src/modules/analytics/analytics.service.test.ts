@@ -74,3 +74,69 @@ it('credits lost goods compensation without inflating sales', async () => {
   const { current } = await analytics.overview('7d');
   expect(current.totals).toMatchObject({ sales: 0, payout: 4567 });
 });
+
+it('ranks lost sales by absolute change and keeps filter-only amounts private', async () => {
+  vi.useFakeTimers({ now: new Date('2024-03-05T12:00:00Z') });
+  const analytics = createAnalytics({
+    getFinancialOperations: async () => [
+      { ...sale, rrDate: '2024-02-29' },
+      { ...sale, rrdId: '102', vendorCode: 'B', retailAmount: 12, forPay: 9 },
+      { ...sale, rrdId: '103', vendorCode: 'C', retailAmount: 30, forPay: 10.01 },
+    ],
+  });
+  const result = await analytics.query({
+    period: 'range',
+    from: '2024-03-01',
+    to: '2024-03-01',
+    groupBy: 'article',
+    metrics: ['sales'],
+    orderField: 'absoluteDelta',
+    filters: [{ field: 'current', metric: 'payout', op: 'lt', value: 10.01 }],
+  });
+  expect(result.previous).toEqual({ from: '2024-02-29', to: '2024-02-29' });
+  expect(result.rows).toEqual([
+    {
+      label: 'A',
+      previous: { sales: 20010 },
+      current: { sales: 0 },
+      delta: { sales: -20010 },
+      changePercent: { sales: -100 },
+    },
+    {
+      label: 'B',
+      previous: { sales: 0 },
+      current: { sales: 1200 },
+      delta: { sales: 1200 },
+      changePercent: {},
+    },
+  ]);
+});
+
+it('pages backwards from the latest trading day but returns chronological points', async () => {
+  vi.useFakeTimers({ now: new Date('2024-03-06T12:00:00Z') });
+  const analytics = createAnalytics({
+    getFinancialOperations: async () =>
+      [1, 2, 3, 4, 5].map((n) => ({ ...sale, rrdId: String(n), rrDate: '2024-03-0' + n })),
+  });
+  const result = await analytics.query({
+    period: '7d',
+    groupBy: 'period',
+    metrics: ['sales'],
+    offset: 1,
+    limit: 2,
+  });
+  expect(result.rows.map((row) => row.label)).toEqual(['2024-03-03', '2024-03-04']);
+});
+
+it('withholds profit for missing purchase prices but accepts an explicit zero cost', async () => {
+  vi.useFakeTimers({ now: new Date('2024-03-05T12:00:00Z') });
+  const analytics = createAnalytics({
+    getFinancialOperations: async () => [sale, { ...sale, rrdId: '102', vendorCode: 'B' }],
+  });
+  const costs = new Map([['A', 1000]]);
+  const partial = await analytics.overview('7d', costs);
+  expect(partial.current.totals.profit).toBeNull();
+  expect(partial.costCoverage).toMatchObject({ total: 2, filled: 1 });
+  costs.set('B', 0);
+  expect((await analytics.overview('7d', costs)).current.totals.profit).toBe(30016);
+});
